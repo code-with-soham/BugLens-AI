@@ -1,58 +1,92 @@
-import { apply } from "./src/model.js";
-
-export async function share(store, user, admin, body, res) {
+// The personal workspace remains the sole source of project and issue data.
+export async function share(store, user, admin, body, res, remove = false) {
   const { project, version } = body;
-  const team = await store.findOne(admin);
-  if (!team)
+  if (
+    typeof project !== "string" ||
+    !/^\d+$/.test(project) ||
+    !Number.isSafeInteger(version)
+  )
+    return res.status(400).json({ error: "Select a project." });
+  if (!(await store.findOne(admin, { projection: { _id: 1 } })))
     return res
       .status(403)
-      .json({ error: "Only team owners can share projects." });
-  const personal = await store.findOne({
-    _id: user.email,
-    "state.version": version,
-  });
-  const original = personal?.state.projects.find((p) => p.id === project);
-  if (!original)
-    return res
-      .status(409)
-      .json({ error: "Personal project changed. Refresh before sharing." });
-  let data;
-  try {
-    data = apply(
-      team.state,
-      "projects",
-      "POST",
-      "",
-      original,
-      Date.now(),
-      user.name,
-    );
-  } catch (e) {
-    return res.status(400).json({ error: e.message });
-  }
-  const pid = data.projects[0].id;
-  const issues = personal.state.issues.filter((i) => i.project === project);
-  const ids = new Map(issues.map((i) => [i.id, String(data.next++)]));
-  const copies = issues.map((i) => {
-    const { evidence, assigneeId, duplicateOf, ...rest } = i;
-    const copy = { ...rest, id: ids.get(i.id), project: pid, assignee: "" };
-    if (ids.has(duplicateOf)) copy.duplicateOf = ids.get(duplicateOf);
-    return copy;
-  });
-  data.issues = [...copies, ...data.issues];
-  data.activity[0].action =
-    "shared a project with " + copies.length + " issues ·";
-  if (Buffer.byteLength(JSON.stringify(data)) > 2500000)
-    return res
-      .status(413)
-      .json({ error: "Team workspace is too full for this project." });
-  const saved = await store.updateOne(
-    { ...admin, "state.version": team.state.version },
-    { $set: { state: data } },
+      .json({ error: "Only team owners can manage live projects." });
+  const id = admin._id;
+  const change = remove
+    ? { $pull: { "state.projects.$.sharedWith": id } }
+    : { $addToSet: { "state.projects.$.sharedWith": id } };
+  if (remove)
+    Object.assign(change, {
+      $unset: {
+        "state.issues.$[assigned].assignedByTeam": 1,
+        "state.issues.$[assigned].assigneeId": 1,
+      },
+      $set: { "state.issues.$[assigned].assignee": "" },
+    });
+  const personal = await store.findOneAndUpdate(
+    {
+      _id: user.email,
+      "state.version": version,
+      "state.projects": {
+        $elemMatch: { id: project, sharedWith: remove ? id : { $ne: id } },
+      },
+    },
+    { ...change, $inc: { "state.version": 1 } },
+    {
+      returnDocument: "after",
+      ...(remove
+        ? {
+            arrayFilters: [
+              { "assigned.assignedByTeam": id, "assigned.project": project },
+            ],
+          }
+        : {}),
+    },
   );
-  if (!saved.modifiedCount)
-    return res.status(409).json({ error: "Team updated. Please try again." });
-  return res.json({ id: team._id, project: pid, count: copies.length });
+  if (!personal)
+    return res.status(409).json({
+      error: "Project or sharing settings changed. Refresh to continue.",
+    });
+  await store.updateOne(admin, { $inc: { "state.version": 1 } });
+  return res.json({
+    id,
+    project,
+    count: personal.state.issues.filter((i) => i.project === project).length,
+  });
+}
+
+export function projectView(state, pid) {
+  if (!pid) return state;
+  const projects = state.projects
+    .filter((p) => p.id === pid)
+    .map(({ sharedWith, ...p }) => p);
+  const issues = state.issues
+    .filter((i) => i.project === pid)
+    .map(({ assignedByTeam, ...issue }) => issue);
+  const activity = (state.activity || []).filter(
+    (a) =>
+      a.project === pid &&
+      (!a.issue ||
+        issues.some((i) => i.id === a.issue) ||
+        a.action === "deleted"),
+  );
+  return { version: state.version, projects, issues, activity };
+}
+export function allowed(view, pid, resource, method, id, values) {
+  if (
+    !pid ||
+    method === "GET" ||
+    resource === "similar" ||
+    resource === "evidence"
+  )
+    return true;
+  if (resource === "projects") return false;
+  if (resource === "issues" && method === "POST")
+    return values?.project === pid;
+  return (
+    view.issues.some((i) => i.id === id) &&
+    (values?.project === undefined || values.project === pid)
+  );
 }
 export function assign(values, members) {
   if (!values || (!("assigneeId" in values) && !("assignee" in values)))

@@ -24,7 +24,7 @@ function matches(b, mime) {
     "video/webm": hex.startsWith("1a45dfa3"),
   }[mime];
 }
-export async function media(req, res, db, owner) {
+export async function media(req, res, db, owner, scope = "", view) {
   const { op, id } = req.query,
     store = db.collection("evidence");
   const fail = (status, error) => res.status(status).json({ error });
@@ -68,6 +68,7 @@ export async function media(req, res, db, owner) {
     await store.insertOne({
       _id: key,
       owner,
+      scope,
       size,
       mime,
       received: 0,
@@ -79,6 +80,8 @@ export async function media(req, res, db, owner) {
   if (typeof id !== "string" || !/^[-a-f0-9]{36}$/.test(id))
     return fail(404, "Attachment not found.");
   const key = { _id: id, owner };
+  if (scope && !view.issues.some((i) => i.evidence?.id === id))
+    Object.assign(key, { scope, issue: { $exists: false } });
   const part = Number(req.query.part);
   const valid = Number.isInteger(part) && part >= 0 && part < 6;
   const projection = { size: 1, received: 1, mime: 1, issue: 1 };

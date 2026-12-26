@@ -1,4 +1,5 @@
 import { randomUUID, randomBytes, createHash } from "node:crypto";
+import { mailReady, sendInvite } from "./invitations.js";
 import { share } from "./collaboration.js";
 import { empty } from "./src/model.js";
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -13,12 +14,26 @@ export async function teams(store, user, req, res) {
     const list = await store
       .find({ "team.members.key": key }, { projection: { team: 1 } })
       .toArray();
+    const ids = list.map((t) => t._id);
+    const sources = ids.length
+      ? await store
+          .find(
+            { "state.projects.sharedWith": { $in: ids } },
+            { projection: { "state.projects": 1 } },
+          )
+          .toArray()
+      : [];
+    const projects = sources.flatMap((s) => s.state.projects);
     return res.json(
       list.map(({ _id, team }) => ({
         id: _id,
         name: team.name,
         members: team.members,
         me: key,
+        emailReady: mailReady(),
+        linked: projects
+          .filter((p) => p.sharedWith?.includes(_id))
+          .map(({ id, name, color }) => ({ id, name, color })),
         admin: team.owner === key,
         owner: team.owner,
       })),
@@ -64,8 +79,9 @@ export async function teams(store, user, req, res) {
   if (typeof id !== "string" || !id.startsWith("team-"))
     return error(400, "Invalid workspace.");
   const admin = { _id: id, "team.owner": key };
-  if (op === "share") return share(store, user, admin, req.body, res);
-  if (op === "invite" || op === "revoke") {
+  if (op === "share" || op === "unshare")
+    return share(store, user, admin, req.body, res, op === "unshare");
+  if (op === "invite" || op === "email" || op === "revoke") {
     const email = req.body.email ?? "";
     if (
       typeof email !== "string" ||
@@ -83,6 +99,8 @@ export async function teams(store, user, req, res) {
     )
       return error(400, "Already a member.");
     const token = randomBytes(24).toString("base64url");
+    if (op === "email")
+      return sendInvite(store, admin, email, recipient, token, hash, res);
     const r = await store.updateOne(
       admin,
       op === "invite"
@@ -119,11 +137,40 @@ export async function teams(store, user, req, res) {
       },
       { arrayFilters: [{ "assigned.assigneeId": member }] },
     );
-    return r.modifiedCount
-      ? res.json({})
-      : error(403, "Membership change denied.");
+    if (!r.modifiedCount) return error(403, "Membership change denied.");
+    await store.updateOne(
+      {
+        "state.issues": {
+          $elemMatch: { assignedByTeam: id, assigneeId: member },
+        },
+      },
+      {
+        $set: { "state.issues.$[assigned].assignee": "" },
+        $unset: {
+          "state.issues.$[assigned].assigneeId": 1,
+          "state.issues.$[assigned].assignedByTeam": 1,
+        },
+        $inc: { "state.version": 1 },
+      },
+      {
+        arrayFilters: [
+          { "assigned.assigneeId": member, "assigned.assignedByTeam": id },
+        ],
+      },
+    );
+    return res.json({});
   }
   if (op === "delete") {
+    if (
+      await store.findOne(
+        { _id: user.email, "state.projects.sharedWith": id },
+        { projection: { _id: 1 } },
+      )
+    )
+      return error(
+        409,
+        "Stop sharing live projects before deleting this team.",
+      );
     const r = await store.deleteOne({
       ...admin,
       "state.projects": { $size: 0 },
@@ -140,11 +187,14 @@ export async function teams(store, user, req, res) {
   return error(400, "Unsupported action.");
 }
 let watchers = 0;
-export async function stream(store, filter, req, res) {
+export async function stream(store, filter, req, res, access) {
   const version = Number(req.query.version);
-  const check = async () =>
-    (await store.findOne(filter, { projection: { "state.version": 1 } }))?.state
-      .version;
+  const check = async () => {
+    if (access && !(await store.findOne(access, { projection: { _id: 1 } })))
+      return undefined;
+    return (await store.findOne(filter, { projection: { "state.version": 1 } }))
+      ?.state.version;
+  };
   const current = await check();
   if (current === undefined) return res.sendStatus(403);
   res.set({

@@ -1,5 +1,10 @@
 export const space = () => sessionStorage.getItem("bl-space") || "";
-export const headers = () => ({ "X-BugLens-Space": space() });
+export const liveProject = () =>
+  space() ? sessionStorage.getItem("bl-live") || "" : "";
+export const headers = () => ({
+  "X-BugLens-Space": space(),
+  "X-BugLens-Project": liveProject(),
+});
 export async function teamApi(op = "", body) {
   const r = await fetch("/api?resource=teams&op=" + op, {
     method: body ? "POST" : "GET",
@@ -11,7 +16,9 @@ export async function teamApi(op = "", body) {
   if (!r.ok) throw Error(data.error || "Could not update team.");
   return data;
 }
-export function switchSpace(id, view = "Team") {
+export function switchSpace(id, view = "Team", pid = "") {
+  if (pid) sessionStorage.setItem("bl-live", pid);
+  else sessionStorage.removeItem("bl-live");
   if (id) sessionStorage.setItem("bl-space", id);
   else sessionStorage.removeItem("bl-space");
   location.hash = "app/" + view;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-export async function collaboration(origin) {
+export async function collaboration(origin, mail) {
   async function client(name) {
     let cookie = "";
     async function call(
@@ -17,7 +17,8 @@ export async function collaboration(origin) {
           cookie,
           "content-type": "application/json",
           "X-BugLens": "1",
-          "X-BugLens-Space": space,
+          "X-BugLens-Space": space.split("/")[0],
+          "X-BugLens-Project": space.split("/")[1] || "",
         },
         body: body ? JSON.stringify(body) : undefined,
       });
@@ -63,6 +64,16 @@ export async function collaboration(origin) {
     );
   try {
     await b(workspace, null, id, 403);
+    if (mail) {
+      const { id } = await a(teams + "create", { name: "Mail QA" });
+      const reply = await a(teams + "email", { id, email: b.email });
+      assert.deepEqual(reply, { sent: true });
+      const code = mail().textContent.split("#join/")[1].split("\n")[0];
+      assert.ok(code);
+      await b(teams + "join", { code });
+      await b(teams + "leave", { id });
+      await a(teams + "delete", { id });
+    }
     const old = await a(teams + "invite", { id });
     await a(teams + "revoke", { id });
     await b(teams + "join", old, "", 400);
@@ -149,13 +160,71 @@ export async function collaboration(origin) {
     await a(teams + "share", { id, project: "1", version: 1 }, "", 409);
     const shared = await a(teams + "share", { id, project: "1", version: 3 });
     assert.equal(shared.count, 2);
-    const copies = (await b(workspace, null, id)).issues.filter(
-      (i) => i.project === shared.project,
+
+    const live = id + "/1";
+    assert.equal((await b(teams))[0].linked[0].id, "1");
+    assert.equal((await b(workspace, null, id)).projects.length, 1);
+    const source = await b(workspace, null, live);
+    assert.equal(source.issues[0].duplicateOf, source.issues[1].id);
+    assert.equal(source.issues[1].assignee, "Personal");
+    await a(teams + "share", { id, project: "1", version: 3 }, "", 409);
+    await own("projects", 4, { name: "Unshared" });
+    await own("issues", 5, { title: "Private issue", project: "4" });
+    const scoped = await b(workspace, null, live);
+    assert.equal(scoped.projects.length, 1);
+    assert.equal(scoped.issues.length, 2);
+    assert.ok(!JSON.stringify(scoped).includes("Private issue"));
+    await b(workspace, null, id + "/4", 403);
+    const updateIssue = (client, space, version, key, values, status = 200) =>
+      client(
+        "resource=issues&id=" + key,
+        { version, values },
+        space,
+        status,
+        "PATCH",
+      );
+    await updateIssue(b, live, 6, "5", { title: "no" }, 403);
+    await updateIssue(b, live, 6, "2", { project: "4" }, 403);
+    await b(
+      "resource=issues",
+      { version: 6, values: { title: "no", project: "4" } },
+      live,
+      403,
     );
-    assert.equal(copies[0].duplicateOf, copies[1].id);
-    assert.equal(copies[1].assignee, "");
-    assert.equal((await a(workspace)).issues[1].assignee, "Personal");
-    await a(teams + "share", { id, project: "1", version: 3 }, "", 400);
+    const changes = b("resource=stream&version=6", null, live)
+      .then((r) => r.text())
+      .catch(() => null);
+    await new Promise((done) => setTimeout(done, 500));
+    await updateIssue(a, "", 6, "2", { title: "Personal edit" });
+    assert.match(await changes, /data: .*"version":7/);
+    assert.equal(
+      (await b(workspace, null, live)).issues[1].title,
+      "Personal edit",
+    );
+    await updateIssue(b, live, 6, "2", { status: "Resolved" }, 409);
+    const personalEvents = a("resource=stream&version=7")
+      .then((r) => r.text())
+      .catch(() => null);
+    await new Promise((done) => setTimeout(done, 500));
+    const modified = await updateIssue(b, live, 7, "2", {
+      status: "Resolved",
+      note: "Team edit",
+    });
+    assert.match(await personalEvents, /data: .*"version":8/);
+    assert.equal(modified.issues.length, 2);
+    const ownerState = await a(workspace);
+    assert.equal(
+      ownerState.issues.find((i) => i.id === "2").notes[0].body,
+      "Team edit",
+    );
+    assert.equal(
+      ownerState.issues.find((i) => i.id === "2").status,
+      "Resolved",
+    );
+    await a(teams + "unshare", { id, project: "1", version: 8 });
+    await b(workspace, null, live, 403);
+    await updateIssue(b, live, 9, "2", { status: "Open" }, 403);
+    assert.equal((await a(workspace)).projects.length, 2);
     await b(teams + "leave", { id });
     await b(workspace, null, id, 403);
   } finally {
@@ -167,7 +236,7 @@ export async function collaboration(origin) {
       await mutation(a, "projects", v++, {}, "DELETE", p.id);
     if ((await b(teams)).some((t) => t.id === id))
       await b(teams + "leave", { id });
-    await a(teams + "delete", { id });
+
     const personal = await a(workspace);
     let ver = personal.version;
     for (const type of ["issues", "projects"])
@@ -179,6 +248,7 @@ export async function collaboration(origin) {
           200,
           "DELETE",
         );
+    await a(teams + "delete", { id });
     await a("op=logout", {});
     await b("op=logout", {});
   }

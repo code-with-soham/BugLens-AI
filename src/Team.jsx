@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { teamApi, space, headers, switchSpace } from "./teamApi";
+import { liveProject, teamApi, space, headers, switchSpace } from "./teamApi";
 import { Share, Invite } from "./Sharing";
 import { work } from "./store";
 import { Users, Bell } from "lucide-react";
 
-export function useWorkspace(user, version, paused, set, warn, notify) {
+export function useWorkspace(user, version, paused, set, warn, notify, shared) {
   const [list, update] = useState([]),
     [live, status] = useState("Connecting");
   const id = user ? space() : "";
@@ -23,7 +23,7 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
     };
   }, [user, id, version]);
   useEffect(() => {
-    if (!id || version === undefined || paused) return;
+    if ((!id && !shared) || version === undefined || paused) return;
     let timer,
       controller,
       stopped = false;
@@ -38,7 +38,7 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
         });
         if (c.signal.aborted) return;
         if ([401, 403].includes(r.status)) {
-          switchSpace("");
+          switchSpace(liveProject() ? id : "");
           return;
         }
         if (!r.ok) throw Error();
@@ -52,7 +52,7 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
           text += decoder.decode(value, { stream: true });
           if (text.includes("data:")) {
             if (text.includes('"version":-1')) {
-              switchSpace("");
+              switchSpace(liveProject() ? id : "");
               return;
             }
             await reader.cancel();
@@ -60,6 +60,11 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
             if (c.signal.aborted) return;
             if (latest.version !== version) {
               set(latest);
+              if (
+                liveProject() &&
+                !latest.activity?.some((a) => a.version === latest.version)
+              )
+                return;
               const me = list.find((t) => t.id === id)?.me;
               const a =
                 latest.activity?.find(
@@ -101,7 +106,7 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
       controller?.abort();
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [id, user, version, paused, list]);
+  }, [id, user, version, paused, list, shared]);
   return {
     list,
     team: list.find((t) => t.id === id),
@@ -130,14 +135,17 @@ export function Team({ user, list, team, live, data, pid }) {
     try {
       const r = await teamApi(
         op,
-        op === "invite"
+        op === "invite" || op === "email"
           ? { id: team.id, email: target }
           : op === "join"
             ? { code }
             : { name, id: team?.id, target },
       );
       if (op === "join") sessionStorage.removeItem("bl-invite");
-      if (op === "invite") show({ ...r, email: target });
+      if (op === "email") {
+        show("");
+        report("Invitation accepted for delivery to " + target);
+      } else if (op === "invite") show({ ...r, email: target });
       else if (op === "revoke") {
         show("");
         report("Invite revoked.");
@@ -172,10 +180,16 @@ export function Team({ user, list, team, live, data, pid }) {
         </section>
       ) : (
         <>
-          {msg && <p role="alert">{msg}</p>}
+          {msg && (
+            <p
+              role={msg.startsWith("Invitation accepted") ? "status" : "alert"}
+            >
+              {msg}
+            </p>
+          )}
           <fieldset disabled={pending}>
             {!space() && data && <Share {...{ data, list, pid }} />}
-            {team?.admin && <Invite {...{ team, run, invite }} />}
+            {team?.admin && <Invite {...{ team, run }} />}
             <div className="split5">
               <section>
                 <h3>Create workspace</h3>

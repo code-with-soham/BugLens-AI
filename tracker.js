@@ -1,4 +1,4 @@
-import { assign } from "./collaboration.js";
+import { assign, projectView, allowed } from "./collaboration.js";
 import { prepareReport } from "./triage.js";
 import { teams, stream, memberKey } from "./teams.js";
 import { similar, removeVector } from "./vectors.js";
@@ -33,21 +33,40 @@ export function tracker(database, digest) {
     if (resource === "teams") return teams(store, user, req, res);
     const team = req.get("X-BugLens-Space");
     if (team && !/^team-[a-f0-9-]{36}$/.test(team)) return res.sendStatus(403);
-    const owner = team || user.email;
-    const filter = team
+    const pid = req.get("X-BugLens-Project") || "";
+    if (pid && (!team || !/^\d+$/.test(pid))) return res.sendStatus(403);
+    let owner = team || user.email;
+    const access = team
       ? { _id: owner, "team.members.key": memberKey(user) }
       : { _id: owner };
+    const membership = pid
+      ? await store.findOne(access, { projection: { team: 1 } })
+      : null;
+    if (pid && !membership) return res.sendStatus(403);
+    const scope = pid
+      ? { "state.projects": { $elemMatch: { id: pid, sharedWith: team } } }
+      : null;
+    const source = pid ? await store.findOne(scope) : null;
+    if (pid && !source)
+      return res.status(403).json({ error: "Live project access ended." });
+    if (pid) owner = source._id;
+    const filter = pid ? { _id: owner, ...scope } : access;
     if (resource === "stream") {
-      if (!team || req.method !== "GET") return res.sendStatus(400);
-      return stream(store, filter, req, res);
+      if (req.method !== "GET") return res.sendStatus(400);
+      return stream(store, filter, req, res, pid ? access : null);
     }
-    const row = await store.findOne(filter);
+    const row = source || (await store.findOne(filter));
+    const group = membership?.team || row?.team;
     if (team && !row)
       return res.status(403).json({ error: "Workspace access revoked." });
-    if (resource === "evidence") return media(req, res, db, owner);
+    const state = row?.state ?? empty();
+    const view = projectView(state, pid);
+    if (!allowed(view, pid, resource, req.method, id, req.body?.values))
+      return res.status(403).json({ error: "Outside the shared project." });
+    if (resource === "evidence") return media(req, res, db, owner, pid, view);
     if (
       team &&
-      row.team.owner !== memberKey(user) &&
+      group.owner !== memberKey(user) &&
       (req.method === "DELETE" ||
         (resource === "projects" && req.method !== "GET"))
     )
@@ -55,11 +74,18 @@ export function tracker(database, digest) {
         error:
           "Only the workspace owner can manage projects or delete records.",
       });
-    const state = row?.state ?? empty();
+
     if (resource === "similar") {
       if (req.method !== "POST") return res.sendStatus(405);
       try {
-        return res.json(await similar(db, owner, state, req.body));
+        return res.json(
+          await similar(
+            db,
+            owner,
+            view,
+            pid ? { ...req.body, project: pid } : req.body,
+          ),
+        );
       } catch (e) {
         return res.status(e.safe ? e.status : 503).json({
           error: e.safe
@@ -71,7 +97,7 @@ export function tracker(database, digest) {
     if (resource === "triage" && req.method !== "POST")
       return res.sendStatus(405);
     if (req.method === "GET")
-      return res.json(resource === "workspace" ? state : state[resource]);
+      return res.json(resource === "workspace" ? view : view[resource]);
     if (req.body?.version !== state.version)
       return res
         .status(409)
@@ -85,7 +111,7 @@ export function tracker(database, digest) {
           if (e.safe) return res.status(e.status).json({ error: e.message });
           throw e;
         }
-        if (updated === state) return res.json(state);
+        if (updated === state) return res.json(view);
       } else
         updated = apply(
           state,
@@ -93,7 +119,7 @@ export function tracker(database, digest) {
           req.method,
           id,
           team && resource === "issues" && req.method !== "DELETE"
-            ? (resolved = assign(req.body.values, row.team.members))
+            ? (resolved = assign(req.body.values, group.members))
             : req.body.values,
           Date.now(),
           user.name,
@@ -108,11 +134,24 @@ export function tracker(database, digest) {
           : updated.issues.find((i) => i.id === id);
       const prev = state.issues.find((i) => i.id === item.id);
       item.assigneeId = resolved.assigneeId;
+      if (pid && item.assigneeId) item.assignedByTeam = team;
+      else delete item.assignedByTeam;
       if ((prev?.assigneeId || "") !== item.assigneeId) {
         updated.activity[0].action = item.assigneeId
           ? "assigned to " + item.assignee + " ·"
           : "unassigned";
         updated.activity[0].recipient = item.assigneeId;
+      }
+    }
+    if (!team && resource === "issues" && req.method === "PATCH") {
+      const current = updated.issues.find((i) => i.id === id);
+      const prior = state.issues.find((i) => i.id === id);
+      if (
+        current.assignee !== prior.assignee ||
+        current.project !== prior.project
+      ) {
+        delete current.assigneeId;
+        delete current.assignedByTeam;
       }
     }
     const evidence = db.collection("evidence");
@@ -122,7 +161,12 @@ export function tracker(database, digest) {
       if (typeof attachment !== "string") return res.sendStatus(400);
       const item = updated.issues[0];
       const file = await evidence.findOne(
-        { _id: attachment, owner, issue: { $exists: false } },
+        {
+          _id: attachment,
+          owner,
+          ...(pid ? { scope: pid } : {}),
+          issue: { $exists: false },
+        },
         { projection: { received: 1, size: 1, mime: 1 } },
       );
       if (!file || file.received !== file.size)
@@ -149,6 +193,8 @@ export function tracker(database, digest) {
         if (!linked.matchedCount)
           return res.status(409).json({ error: "Attachment already in use." });
       }
+      if (pid && !(await store.findOne(access, { projection: { _id: 1 } })))
+        throw Object.assign(Error("Revoked"), { code: 11000 });
       const write = await store.updateOne(
         { ...filter, "state.version": state.version },
         { $set: { state: updated } },
@@ -181,6 +227,6 @@ export function tracker(database, digest) {
     }
     if (discarded)
       await evidence.deleteOne({ _id: discarded.id, owner, issue: id });
-    res.json(updated);
+    res.json(projectView(updated, pid));
   };
 }

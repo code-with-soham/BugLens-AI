@@ -242,6 +242,7 @@ function App() {
     try {
       await request("logout");
       sessionStorage.removeItem("bl-space");
+      sessionStorage.removeItem("bl-live");
       set({ accounts: true });
       location.hash = "";
       warn("");

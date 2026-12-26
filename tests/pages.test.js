@@ -51,31 +51,25 @@ test("Phase 5 pages render populated and empty states and role-specific controls
   assert.match(render(Team, {}), /Sign in to collaborate/);
   globalThis.sessionStorage = { getItem: () => "" };
   t.after(() => delete globalThis.sessionStorage);
-  const { emailDraft } = await server.ssrLoadModule("/src/Sharing.jsx");
-  const draft = emailDraft(
-    "qa+team@example.invalid",
-    "UX & Dev",
-    "test-code",
-    "https://example.org",
-  );
-  assert.equal(draft.link, "https://example.org/#join/test-code");
-  assert.ok(draft.href.startsWith("mailto:qa%2Bteam@example.invalid?subject="));
-  assert.ok(decodeURIComponent(draft.href).includes(draft.link));
   const team = {
     name: "QA",
     members: [{ key: "1", name: "Editor" }],
     id: "test",
     owner: "1",
     admin: true,
+    emailReady: true,
   };
   const props = { team, list: [team], user: { name: "Editor" } };
   assert.match(render(Team, props), /New invite/);
-  assert.match(render(Team, props), /Prepare invitation/);
+  assert.match(render(Team, props), /Send invitation/);
   assert.match(
     render(Team, { data, user: {}, list: [team] }),
     /Share a personal project/,
   );
   assert.match(render(Inbox, { data, team, read: 0 }), /Assigned to me/);
+  assert.doesNotMatch(render(Team, props), /mailto:/);
+  team.emailReady = false;
+  assert.match(render(Team, props), /awaiting sender setup/);
   team.admin = false;
   assert.doesNotMatch(render(Team, props), /New invite/);
   assert.match(render(Team, props), /Leave team/);

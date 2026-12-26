@@ -17,7 +17,20 @@ test("Team isolation, invites, access, events, notes, GitHub uniqueness and clea
     await disconnect();
     await mongo.stop();
   });
-  await collaboration("http://127.0.0.1:" + server.address().port + "/api");
+  process.env.BREVO_API_KEY = "test";
+  process.env.BREVO_SENDER_EMAIL = "sender@example.invalid";
+  const transport = globalThis.fetch;
+  let message;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.startsWith("http://127.0.0.1:")) return transport(url, options);
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+    message = JSON.parse(options.body);
+    return Response.json({ messageId: "mock" });
+  });
+  await collaboration(
+    "http://127.0.0.1:" + server.address().port + "/api",
+    () => message,
+  );
 });
 test("GitHub requests stay on GitHub, omit cookies and handle PRs, imports, writes, and rate limits", async (t) => {
   const repo = "org/repo",

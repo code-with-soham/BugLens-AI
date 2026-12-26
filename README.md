@@ -4,13 +4,17 @@
 
 ## Collaborate on a project
 
-1. Sign in, open Team and create a workspace. Switch back to Personal and choose **Projects → Share**. Choose a team you own and confirm. This creates an independent team copy with issues, notes, reports and GitHub links. Attachments and assignees remain private. Edit the team copy for shared changes.
-2. In Team, prepare an invitation for a specific address. Open your email app to review and send the draft, or share the link privately. The recipient signs in with the matching address and clicks Join. The link can be used once within 24 hours. A new code or link replaces the previous one. Keep links private because account email addresses are self-declared.
+1. Sign in, open Team and create a workspace. Switch back to Personal and choose **Projects → Share**. Choose a team you own and confirm. Choose Share live. Team members open Live projects → Open live to work on the original issues, notes, attachments and reports. Changes flow both ways. Use Personal → Projects → Live · Manage → Stop sharing to end access. Older copies remain independent.
+2. In Team, enter the recipient address and select Send invitation. The server sends the invite directly through Brevo. With no sender configured, use New invite for a private code. The recipient signs in with the matching address and clicks Join. The link can be used once within 24 hours. A new code or link replaces the previous one. Keep links private because account email addresses are self-declared.
 3. Edit an issue and choose a member. Look in **Inbox → Assigned to me** for assignment events. Live notifications work in the active, visible team workspace. Removed members lose access and their assigned issues become unassigned.
 
 [Dashboard](https://buglens-ai-sk.vercel.app/#app) · [Local app](http://127.0.0.1:4173)
 
 Phase 2 includes a dashboard, project catalog, issue list, board and two video guides. Phase 1 includes the landing page, a scripted checkout replay with a copyable report, and a MongoDB account system. The demo is illustrated in React. It does not send data to an AI provider.
+
+## Email delivery
+
+Set BREVO_API_KEY and BREVO_SENDER_EMAIL (verified in Brevo) on the server. Redeploy after changing Vercel settings. The app allows one email attempt per team per minute and 100 daily across the deployment. Only a successful provider response confirms submission. The link targets the production BugLens site.
 
 ## Run locally
 

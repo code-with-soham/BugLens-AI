@@ -32,7 +32,8 @@ import "./dashboard.css";
 import "./phase5.css";
 import { Bell, Users, GitBranch, ChartSpline } from "lucide-react";
 import { Team, Inbox, useWorkspace } from "./Team";
-import { space, switchSpace } from "./teamApi";
+import { LiveProjects } from "./Sharing";
+import { liveProject, space, switchSpace } from "./teamApi";
 import Triage from "./Triage";
 import { Sparkles } from "lucide-react";
 import Analytics from "./Analytics";
@@ -90,9 +91,13 @@ export default function Dashboard({
       clearTimeout(timer.current);
       timer.current = setTimeout(() => notify(""), 4200);
     },
+    !!user && !!data?.projects.some((p) => p.sharedWith?.length),
   );
   const readKey =
-    "bl-read-" + (user?.email || "guest") + "-" + (user ? space() : "");
+    "bl-read-" +
+    (user?.email || "guest") +
+    "-" +
+    (user ? space() + "/" + liveProject() : "");
   const [read, seen] = useState(() =>
     Number(localStorage.getItem(readKey) || 0),
   );
@@ -345,7 +350,7 @@ export default function Dashboard({
         <div className="flex">
           <small>Projects</small>
           <button
-            style={{ display: admin ? undefined : "none" }}
+            style={{ display: admin && !liveProject() ? undefined : "none" }}
             aria-label="Add project"
             onClick={() => {
               toggle(false);
@@ -471,18 +476,19 @@ export default function Dashboard({
             }}
             className="primary"
             onClick={() =>
-              (catalog && admin) || !projects.length
+              (catalog && admin && !liveProject()) || !projects.length
                 ? projectEdit()
                 : newIssue()
             }
           >
             <Plus />
-            {(catalog && admin) || !projects.length
+            {(catalog && admin && !liveProject()) || !projects.length
               ? "New project"
               : "New issue"}
           </button>
         </div>
         <div className="inside" key={tab === "Triage" ? tab : page}>
+          {user && team && <LiveProjects team={team} tab={tab} />}
           {((error && !edit) || authError) && (
             <p role="alert">{error || authError}</p>
           )}
@@ -511,7 +517,7 @@ export default function Dashboard({
                 projects,
                 issues,
                 projectEdit,
-                admin,
+                admin: admin && !liveProject(),
                 save,
                 busy,
                 issueEdit,
@@ -544,7 +550,7 @@ export default function Dashboard({
                   </h2>
                   {project && <span>{project.description}</span>}
                 </div>
-                {admin && project && (
+                {admin && !liveProject() && project && (
                   <button
                     className="outline"
                     onClick={() => projectEdit(project)}
@@ -647,7 +653,10 @@ export default function Dashboard({
                         <div className="flex">
                           <FolderOpen />
                           <button
-                            style={{ display: admin ? undefined : "none" }}
+                            style={{
+                              display:
+                                admin && !liveProject() ? undefined : "none",
+                            }}
                             aria-label={"Edit " + p.name}
                             onClick={() => projectEdit(p)}
                           >
@@ -665,7 +674,9 @@ export default function Dashboard({
                             {done} of {rows.length} resolved
                           </small>
                           {user && !space() && (
-                            <a href={path("Team", p.id)}>Share</a>
+                            <a href={path("Team", p.id)}>
+                              {p.sharedWith?.length ? "Live · Manage" : "Share"}
+                            </a>
                           )}
                           <a href={path("Board", p.id)}>Board →</a>
                         </div>
@@ -673,7 +684,9 @@ export default function Dashboard({
                     );
                   })}
                   <button
-                    style={{ display: admin ? undefined : "none" }}
+                    style={{
+                      display: admin && !liveProject() ? undefined : "none",
+                    }}
                     className="outline"
                     onClick={() => {
                       toggle(false);
