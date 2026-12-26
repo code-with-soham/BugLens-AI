@@ -64,3 +64,23 @@ test("Analytics windows, median, overdue, workload, formula escaping", () => {
   assert.equal(m.people[0][0], "Unassigned");
   assert.equal(csv([["=2+2", 'a"b']]), '"\'=2+2","a""b"');
 });
+
+test("Duplicate display names require a member ID and cannot spoof the assignee", async () => {
+  const { assign } = await import("../collaboration.js");
+  const members = [
+    { name: "Alex", key: "first" },
+    { name: "Alex", key: "second" },
+  ];
+  assert.throws(
+    () => assign({ assignee: "Alex" }, members),
+    /current team member/,
+  );
+  assert.deepEqual(
+    assign({ assigneeId: "second", assignee: "Other" }, members),
+    { assigneeId: "second", assignee: "Alex" },
+  );
+  assert.deepEqual(assign({ assigneeId: "" }, members), {
+    assigneeId: "",
+    assignee: "",
+  });
+});

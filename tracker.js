@@ -76,7 +76,7 @@ export function tracker(database, digest) {
       return res
         .status(409)
         .json({ error: "Workspace changed. Refresh and try again." });
-    let updated;
+    let updated, resolved;
     try {
       if (resource === "triage") {
         try {
@@ -93,7 +93,7 @@ export function tracker(database, digest) {
           req.method,
           id,
           team && resource === "issues" && req.method !== "DELETE"
-            ? assign(req.body.values, row.team.members)
+            ? (resolved = assign(req.body.values, row.team.members))
             : req.body.values,
           Date.now(),
           user.name,
@@ -101,24 +101,18 @@ export function tracker(database, digest) {
     } catch (e) {
       return res.status(400).json({ error: e.message });
     }
-    if (team && resource === "issues" && req.method !== "DELETE") {
+    if (resolved?.assigneeId !== undefined) {
       const item =
         req.method === "POST"
           ? updated.issues[0]
           : updated.issues.find((i) => i.id === id);
       const prev = state.issues.find((i) => i.id === item.id);
-      if (
-        req.body.values?.assigneeId !== undefined ||
-        req.body.values?.assignee !== undefined
-      ) {
-        const resolved = assign(req.body.values, row.team.members);
-        item.assigneeId = resolved.assigneeId;
-        if ((prev?.assigneeId || "") !== item.assigneeId) {
-          updated.activity[0].action = item.assigneeId
-            ? "assigned to " + item.assignee + " ·"
-            : "unassigned";
-          updated.activity[0].recipient = item.assigneeId;
-        }
+      item.assigneeId = resolved.assigneeId;
+      if ((prev?.assigneeId || "") !== item.assigneeId) {
+        updated.activity[0].action = item.assigneeId
+          ? "assigned to " + item.assignee + " ·"
+          : "unassigned";
+        updated.activity[0].recipient = item.assigneeId;
       }
     }
     const evidence = db.collection("evidence");

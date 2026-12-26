@@ -66,7 +66,7 @@ export function useWorkspace(user, version, paused, set, warn, notify) {
                   (a) => me && a.version > version && a.recipient === me,
                 ) || latest.activity?.[0];
               notify(
-                me && a?.recipient === me
+                me && a?.version > version && a.recipient === me
                   ? "Assigned to you · " + a.title
                   : a?.version === latest.version
                     ? a.actor + " " + a.action + " · " + a.title
