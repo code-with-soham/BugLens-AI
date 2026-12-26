@@ -1,0 +1,143 @@
+.desk .triage6 .hero5 {
+  background:
+    radial-gradient(ellipse at 90% 20%, #266e7970, transparent 48%),
+    linear-gradient(115deg, #2b2049, #101621);
+}
+.desk .triage6 .score6 {
+  flex: 0 1 auto;
+  color: #a9c9d6;
+  font-size: 12px;
+}
+.score6 b {
+  color: #85eee2;
+  font-size: 22px;
+  display: block;
+}
+.score6:after {
+  content: "";
+  display: block;
+  margin-top: 6px;
+  height: 5px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #70e6d3 var(--part),
+    #ffffff20 var(--part)
+  );
+}
+.desk .triage6 > .line5 select:nth-child(2) {
+  max-width: 100%;
+  flex: 1 1 230px;
+}
+.desk .triage6 button[aria-pressed="true"] {
+  color: #9bf2df;
+  border-color: #61e2be;
+}
+.report6 {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk .report6 h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.report6 h3 svg {
+  color: #bf9bff;
+  flex: none;
+}
+.desk .report6 p,
+.desk .report6 li,
+.consent6,
+.text6 {
+  font-size: 14px;
+  color: #c7c7dc;
+  line-height: 1.7;
+}
+.desk .report6 small,
+.desk .source6 > small {
+  color: #82dfcf;
+  display: block;
+}
+.desk .report6 section {
+  border-top-color: #a78bfd50;
+}
+.desk .report6 section:hover {
+  border-color: #ad96ff55;
+}
+.desk .report6 ol {
+  margin: 14px 0 0;
+  padding-left: 24px;
+}
+.report6 li {
+  padding-left: 6px;
+  margin-top: 9px;
+}
+.report6 li::marker {
+  color: #bba4ff;
+  font-weight: bold;
+}
+.rank6 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  color: #aaa7bf;
+  font-size: 17px;
+}
+.rank6 b {
+  font-size: 26px;
+}
+.text6 {
+  white-space: pre-wrap;
+  background: #0c0c16;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  max-height: 250px;
+  overflow: auto;
+}
+.desk .triage6 .consent6 {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 16px 0;
+  cursor: pointer;
+}
+.desk .triage6 .consent6 input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #a18aff;
+  margin-top: 3px;
+}
+.scan6 {
+  height: 3px;
+  background: linear-gradient(90deg, #a987ff20, #69eadc, #a987ff20);
+  background-size: 200%;
+  animation: scanning6 1.5s linear infinite;
+  margin-top: 20px;
+}
+@keyframes scanning6 {
+  to {
+    background-position: 200%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan6 {
+    animation: none;
+  }
+}
+@media (max-width: 560px) {
+  .desk .triage6 > .line5 select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .desk .triage6 .hero5 .score6 {
+    flex-basis: 100%;
+  }
+  .desk .report6 h3 {
+    flex-basis: 100%;
+  }
+}

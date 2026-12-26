@@ -1,0 +1,103 @@
+# BugLens AI
+
+[Live app](https://buglens-ai-sk.vercel.app/) · [Team spaces](https://buglens-ai-sk.vercel.app/#app/Team) · [AI triage](https://buglens-ai-sk.vercel.app/#app/Triage)
+
+## Collaborate on a project
+
+1. Sign in, open Team and create a workspace. Switch back to Personal and choose **Projects → Share**. Choose a team you own and confirm. This creates an independent team copy with issues, notes, reports and GitHub links. Attachments and assignees remain private. Edit the team copy for shared changes.
+2. In Team, prepare an invitation for a specific address. Open your email app to review and send the draft, or share the link privately. The recipient signs in with the matching address and clicks Join. The link can be used once within 24 hours. A new code or link replaces the previous one. Keep links private because account email addresses are self-declared.
+3. Edit an issue and choose a member. Look in **Inbox → Assigned to me** for assignment events. Live notifications work in the active, visible team workspace. Removed members lose access and their assigned issues become unassigned.
+
+[Dashboard](https://buglens-ai-sk.vercel.app/#app) · [Local app](http://127.0.0.1:4173)
+
+Phase 2 includes a dashboard, project catalog, issue list, board and two video guides. Phase 1 includes the landing page, a scripted checkout replay with a copyable report, and a MongoDB account system. The demo is illustrated in React. It does not send data to an AI provider.
+
+## Run locally
+
+Use Node 22.20+ and npm. From PowerShell in this directory, run:
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+Open http://127.0.0.1:4173. Start builds the UI and serves it with Express. After UI edits run `npm.cmd run build` and refresh. Restart for API changes. Run `npm.cmd test` for the isolated MongoDB integration test.
+
+Without MONGODB_URI the launcher downloads MongoDB on first use and starts a loopback-only process with persistent WiredTiger storage under .data. Use only on a trusted development machine. The integration test uses its own temporary database.
+
+## Phase 2 architecture
+
+The React dashboard uses src/store.js to choose between browser-local guest data and authenticated Express requests. Guest data is seeded once per browser and does not sync. Export JSON downloads all projects and issues. Personal assignees are labels.
+
+GET /api?resource=workspace returns one authenticated workspace. GET projects and issues use the same resource parameter. POST creates an item, PATCH and DELETE use an id query parameter. Mutations pass version and values in a JSON body with X-BugLens set to 1. tracker.js derives the owner from the server session. src/model.js shares validation between the two storage modes. MongoDB version comparisons prevent stale overwrites. Refresh on conflict. One document per account is capped at 2.5 MB of JSON for this release.
+
+Search uses a Web Worker for text matching. GitHub links open a draft with the saved title and description, which are sent to GitHub in the URL when opened. Review sensitive content first. The videos in public are original silent WebM guides. The canvas renders a perspective-projected 3D point cloud.
+
+Configure MONGODB_URI and GEMINI_API_KEY as server-side environment variables in Vercel.
+
+## Structure
+
+- src/main.jsx — React navigation, landing page, account forms and protected workspace view
+- src/Report.jsx — sample playback, time seeking and clipboard export
+- src/Waves.jsx and src/style.css — SVG artwork and responsive styles
+- api/index.js — Express endpoint, validation, scrypt passwords, random session cookies and MongoDB indexes
+- server/local.js — local static server and database launcher
+- tests/auth.test.js — sign-up, validation, login, duplicate handling, session and logout checks
+
+## Hosting
+
+The Vercel project is buglens-ai-sk. Use the Vite preset, npm run build and dist. The api directory contains the Node function. Deploy the project root without .env, .data, logs, node_modules or dist. There is no automatic Git deployment configured.
+
+The production MongoDB workflow passed end-to-end checks. Anonymous users can still try the guest dashboard. The API checks MongoDB connectivity and index initialization before advertising sign-in. Guest changes stay separate from a signed-in workspace. Production uses guest mode when MONGODB_URI is absent. For hosted accounts use a dedicated free Atlas cluster, a database user limited to read/write on buglens, and a network configuration allowing your server's egress. Add MONGODB_URI as a sensitive Production environment variable in Vercel and redeploy. Never prefix it with VITE_. Verify registration and sign-out on the production URL. Local accounts do not sync.
+
+Sessions last seven days. Email ownership verification and password recovery are outside Phase 1. The request limiter is per server instance. Add shared rate limiting before a wider rollout.
+
+## Phase 3 — visual analysis
+
+Open [Analyze](https://buglens-ai-sk.vercel.app/#app/Analyze). Choose a sample or drop a screenshot or video, describe the expected result, generate a draft, then edit it and choose a project. Filing always requires a click. Sign in before starting if you need cloud storage.
+
+- On device runs English OCR using locally hosted Tesseract.js assets. It inspects up to 12 video frames for pixel changes or uniform frames and reads text on up to four frames. It can miss transient events and misread text. It does not infer a verified root cause or inspect audio.
+- Gemini mode is available to signed-in accounts when GEMINI_API_KEY exists. Use a Google AI Studio free project without billing. Add GEMINI_API_KEY as a Sensitive Production variable in Vercel and redeploy. Never use a VITE_ prefix. The app cannot infer Google billing status from a key. The server requests gemini-3.1-flash-lite with original media (including any audio), context and a structured response schema. Free-tier inputs may be used by Google to improve products. Redact secrets, faces and personal information before sending. Consent is required. Requests are limited to five per account and 30 globally per UTC day. Failed requests count. No automatic paid fallback.
+- Files accepted by the UI are PNG, JPEG, WebP, MP4 and WebM up to 12 MiB. Video playback depends on browser codec support. The UI limits recordings to 60 seconds. Only byte limits and signature checks are enforced server-side. Guest reports save text locally. Logged-in users may attach originals or save just the text.
+- Media is stored in the buglens.evidence collection. Uploads and reads use 2 MiB parts under an authenticated session. An abandoned upload expires after 24 hours via a TTL index. Linked evidence remains until the issue is deleted. Per-account checks limit files to 24 MiB total and 40 items. A shared pre-upload check limits total evidence to 120 MiB. These checks are estimates under concurrent uploads. Monitor Atlas usage. The JSON export contains attachment metadata only.
+- src/Capture.jsx and src/Evidence.jsx manage review, upload and retrieval. src/vision.js samples frames and detects error messages. media.js handles storage and quota checks. gemini.js validates the model response. ocr-assets.mjs copies OCR files during npm run build. The server should be restarted after code or environment changes.
+- Run npm test for temporary MongoDB integration, pixel-analysis tests and simulated Gemini transport tests. To verify Gemini separately, sign in, open Analyze, use a sample, consent, generate and verify the source label and evidence.
+
+
+## Phase 4 — semantic search and duplicate review
+
+Open [Search](https://buglens-ai-sk.vercel.app/#app/Search). Guests can compare words and a small set of related terms on their device. To use cloud search, sign in, choose the project scope and enable Gemini embeddings. Keep sensitive content out of reports and queries. Search by symptom, or choose Duplicates to compare reports in each project. The issue editor and generated drafts also include a duplicate check. Linking preserves both histories and statuses. Use Duplicates to unlink. Removing the original clears the links.
+
+- POST /api?resource=similar uses the authenticated workspace. Supported modes are search, draft and duplicates. Consent is required on each request. The browser does not send every keystroke to Gemini.
+- vectors.js embeds at most 1,300 characters per issue using Gemini Embedding 2 and a sentence similarity prefix. Notes, attachments and assignee fields are excluded. The existing server-only GEMINI_API_KEY is reused. Issue embeddings are cached in buglens.issueVectors, with one content fingerprint per issue. Edits invalidate affected entries. Queries are embedded on demand.
+- buglens_text_v1 is a 768-dimensional cosine Atlas Vector Search index with tenant and project filters. Search and draft checks use exact vector retrieval and validate current issue IDs and fingerprints. Results missing during index refresh are scored directly from the current embeddings. The UI reports the engine used. Full duplicate scans compute same-project pairwise cosine similarity in the server over the cached Gemini vectors. No second model or database is required.
+- 78% similarity is the initial review threshold. This is a heuristic, not a confidence level. Broader semantic results are available separately. The search returns at most 12 hits and a draft at most 3. Duplicate review lists at most 25 pairs. Up to 200 issues per selected scope and 25 new embeddings per indexing pass are supported. Repeat a search to continue indexing. Application caps are 100 embedded texts per account and 500 overall per UTC day, including queries and failed attempts. Provider quotas can be lower. Keep billing disabled in Google AI Studio. Use on-device matching if quota is unavailable.
+- npm test covers similarity, anonymous access controls, cache isolation and invalidation, duplicate relationships, application workflows and provider response validation. Local MongoDB without Atlas search uses direct cosine comparison for the cloud path.
+
+### Reproduce the Phase 4 check
+
+1. In a test project, file two reports about an unresponsive checkout button with different wording. File an unrelated report about profile photo cropping. Add the same checkout report to a second project.
+2. Enable Gemini for the first project only. Search for "Cannot proceed to payment when pressing checkout". Verify that the two in-scope checkout results rank above the profile report. Review broader matches separately. The project filter must exclude the second project.
+3. Run Duplicates, link the matching pair, reload and unlink. Edit one report to describe an unrelated event. Scan again and verify that the old pair no longer appears.
+4. In an issue draft, describe the same broken checkout button and choose Check with Gemini. The current issue should never be returned as its own duplicate.
+
+The production check used synthetic reports. Scores vary by text and model. Initial writes may use exact comparison until Atlas catches up. The search result displays the active engine.
+
+## Phase 5
+
+- **Team** creates separate shared workspaces. Sign in, create a team and share a single-use invite privately. Codes expire in 24 hours. A team can have 20 members. Only the owner can manage projects, remove other members or delete records. Removing someone revokes future workspace access. Existing downloads remain with recipients. Team assignments use member IDs.
+- **Inbox** shows the last 100 issue and project changes. Read state is per browser and account. Visible team tabs listen for server-sent change events, with version polling when change streams are unavailable. Updates pause while editing or saving. On a version conflict, retain a copy of your edits, close the editor and retry with the current version.
+- **GitHub** uses owner/repository from project settings. Public browsing works without credentials. A fine-grained GitHub token with repository Issues access enables private reads or approved writes. The browser sends the token directly to GitHub. Leave the GitHub page to clear it. Imported text is shared with the workspace. Pull and push are manual. A new publication includes the title and description only. Check GitHub before repeating a write if the connection fails.
+- **Analytics** measures issues created and currently resolved in the chosen period, using local BugLens dates. Median resolution is the time from creation to latest closure for those resolved issues. Backlog, workload, priority and CSV cover the project across all dates. Deleted issues are excluded.
+- Run npm test for isolated MongoDB collaboration and event tests, simulated GitHub writes, analytics and prior regression tests. No additional paid services or server tokens required. Active team streams consume hosting and database quotas.
+
+## Phase 6 — Gemini triage
+
+Open Triage from the sidebar or a saved issue. Select an issue, review the text and approve generation. The authenticated POST endpoint at /api?resource=triage&id=ISSUE_ID uses the current workspace version and values.consent. The server sends only the saved issue title and description to Gemini, excluding separate notes, attachments and account details. Remove sensitive information from the text. Guest mode includes a labeled sample.
+
+A single structured Gemini response provides the summary, cause hypothesis, evidence, unknowns, recommended priority, rationale, investigation steps, conditional fixes and regression scenarios. Results are advisory. No code is executed or posted to GitHub. Apply priority separately after review. The report is stored with its issue and can be copied or downloaded as plain text. Export combines saved reports across the selected project. Editing the title, description or project invalidates that report. Updating status, priority or notes preserves it.
+
+Uses the existing server-side GEMINI_API_KEY. The app limits generation to 10 attempts per signed-in account per UTC day. Provider limits are shared and can be lower. There is no automatic retry or alternate provider. Use a free-tier Gemini project to avoid charges. Reports are generated on demand, with no scheduled emails or background submissions.
+
+Run npm test for transport, validation, MongoDB integration, permission and rendering coverage. The local tests use simulated Gemini responses.
+

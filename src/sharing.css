@@ -1,0 +1,41 @@
+.desk .studio section.share7 {
+  background:
+    radial-gradient(ellipse at top right, #23595560, transparent 60%),
+    linear-gradient(120deg, #231d37, #141521);
+  border-color: #9980f53d;
+  padding: 24px;
+}
+.share7 svg {
+  color: #b79dff;
+}
+.share7 .line5 > small,
+.desk .studio .mine7 {
+  color: #79e2ce;
+  background: #42dfbb14;
+  border-radius: 20px;
+  padding: 6px 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.desk .studio .share7 p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.desk .studio .share7 select {
+  flex: 1 1 180px;
+}
+.desk .studio button.mine7 {
+  border: 1px solid #40cda156;
+}
+.desk .studio .row5 .mine7 {
+  display: inline-block;
+  margin-right: 8px;
+}
+@media (max-width: 620px) {
+  .share7 .line5 > select + svg {
+    display: none;
+  }
+  .desk .studio .share7 select {
+    max-width: 100%;
+  }
+}
