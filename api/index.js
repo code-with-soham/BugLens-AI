@@ -1,3 +1,4 @@
+import { installCollector } from "../monitor.js";
 import { prepareMedia } from "../media.js";
 import { tracker } from "../tracker.js";
 import express from "express";
@@ -72,11 +73,13 @@ async function connect() {
     .collection("sessions")
     .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   await prepareMedia(db);
+  await db.collection("monitors").createIndex({ key: 1 }, { unique: true });
   return db;
 }
 if (process.env.VERCEL) app.set("trust proxy", 1);
+app.use(helmet());
+installCollector(app, database);
 app.use(
-  helmet(),
   cookies(),
   express.json({ limit: "24kb" }),
   express.raw({ type: "application/octet-stream", limit: "2mb" }),

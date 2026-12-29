@@ -1,3 +1,5 @@
+import Monitor from "./Monitor";
+import { Radio } from "lucide-react";
 import Discover from "./Discover";
 import Capture from "./Capture";
 import { ScanLine } from "lucide-react";
@@ -47,6 +49,7 @@ const routes = [
   ["Projects", Folders],
   ["Issues", Bug],
   ["Board", Kanban],
+  ["Monitor", Radio],
   ["Analytics", ChartSpline],
   ["GitHub", GitBranch],
   ["Team", Users],
@@ -338,7 +341,9 @@ export default function Dashboard({
           <a
             key={name}
             className={
-              tab === name && (!pid || tab === "Triage") ? "selected" : ""
+              tab === name && (!pid || tab === "Triage" || tab === "Monitor")
+                ? "selected"
+                : ""
             }
             href={path(name)}
           >
@@ -437,6 +442,7 @@ export default function Dashboard({
             "GitHub",
             "Inbox",
             "Analytics",
+            "Monitor",
             "Triage",
           ].includes(tab) && (
             <div className="lookup">
@@ -472,6 +478,7 @@ export default function Dashboard({
                 "GitHub",
                 "Inbox",
                 "Analytics",
+                "Monitor",
                 "Triage",
               ].includes(tab)
                 ? "auto"
@@ -510,6 +517,21 @@ export default function Dashboard({
                 busy,
                 issueEdit,
                 newIssue,
+              }}
+            />
+          ) : tab === "Monitor" ? (
+            <Monitor
+              {...{
+                projects,
+                project,
+                user,
+                goto,
+                save,
+                busy,
+                projectEdit,
+                admin,
+                issues,
+                issueEdit,
               }}
             />
           ) : tab === "Analytics" ? (

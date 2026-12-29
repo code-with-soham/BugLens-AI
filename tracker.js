@@ -1,3 +1,4 @@
+import { monitor, monitorId } from "./monitor.js";
 import { assign, projectView, allowed } from "./collaboration.js";
 import { prepareReport } from "./triage.js";
 import { teams, stream, memberKey } from "./teams.js";
@@ -13,6 +14,7 @@ export function tracker(database, digest) {
         "projects",
         "issues",
         "workspace",
+        "monitor",
         "evidence",
         "similar",
         "triage",
@@ -61,6 +63,16 @@ export function tracker(database, digest) {
       return res.status(403).json({ error: "Workspace access revoked." });
     const state = row?.state ?? empty();
     const view = projectView(state, pid);
+    if (resource === "monitor") {
+      if (!view.projects.some((p) => p.id === id)) return res.sendStatus(403);
+      return monitor(
+        req,
+        res,
+        db,
+        owner,
+        !pid && (!team || group.owner === memberKey(user)),
+      );
+    }
     if (!allowed(view, pid, resource, req.method, id, req.body?.values))
       return res.status(403).json({ error: "Outside the shared project." });
     if (resource === "evidence") return media(req, res, db, owner, pid, view);
@@ -225,6 +237,8 @@ export function tracker(database, digest) {
       )
         await removeVector(db, owner, id);
     }
+    if (resource === "projects" && req.method === "DELETE")
+      await db.collection("monitors").deleteOne({ _id: monitorId(owner, id) });
     if (discarded)
       await evidence.deleteOne({ _id: discarded.id, owner, issue: id });
     res.json(projectView(updated, pid));

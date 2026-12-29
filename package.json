@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "vite build && node ocr-assets.mjs",
+    "build": "vite build && npm run build:sdk && node ocr-assets.mjs",
     "dev": "node --env-file-if-exists=.env server/local.js",
     "test": "node --test tests/*.test.js",
-    "start": "npm run build && npm run dev"
+    "start": "npm run build && npm run dev",
+    "build:sdk": "tsc --noEmit --strict --skipLibCheck --target ES2020 --moduleResolution bundler sdk/browser.ts && esbuild sdk/browser.ts --bundle --minify --format=iife --global-name=BugLens --outfile=dist/buglens.js"
   },
   "keywords": [],
   "author": "",
@@ -26,8 +27,10 @@
     "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "mongodb-memory-server-core": "^12.1.0",
     "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
   "private": true

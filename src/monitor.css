@@ -1,0 +1,129 @@
+.monitor8 {
+  overflow-wrap: anywhere;
+}
+.monitor8 .line5 > button:not(.primary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbbdff;
+}
+.monitor8 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  background: #0a0b16;
+  border: 1px solid #7765be55;
+  border-radius: 12px;
+  color: #82ebcf;
+  user-select: all;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.monitor8 .badge8 {
+  border: 1px solid #59dfbf55;
+  color: #73eac5;
+  border-radius: 20px;
+  background: #54ddbd12;
+  padding: 6px 14px;
+  font-weight: 750;
+}
+.monitor8 .badge8:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+  border-radius: 50%;
+}
+.desk .studio .pulse8,
+.desk .studio .start8 {
+  background:
+    radial-gradient(ellipse at right top, #46319055, transparent 68%), #141420;
+}
+.monitor8 .start8 > svg,
+.monitor8 .pulse8 svg {
+  color: #b699ff;
+}
+.monitor8 .bars8 {
+  display: flex;
+  gap: clamp(1px, 0.33vw, 6px);
+  height: 118px;
+  align-items: end;
+  margin: 18px 0 8px;
+  background: repeating-linear-gradient(
+    to top,
+    #b2a7ec12 0 1px,
+    transparent 1px 25%
+  );
+}
+.bars8 i {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#6ee7d0, #8063ef);
+  transition: height 0.32s;
+}
+.monitor8 .pulse8 .line5 {
+  justify-content: space-between;
+}
+.monitor8 .list8 {
+  max-height: 370px;
+  overflow: auto;
+  margin: 14px 0;
+  scrollbar-width: thin;
+}
+.desk .list8 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.list8 button:hover {
+  background: #ffffff06;
+}
+.desk .list8 button[aria-pressed="true"] {
+  background: linear-gradient(100deg, #8662ed30, #8262ef0c);
+  border-color: #a98aff70;
+}
+.list8 small {
+  display: block;
+  margin-top: 4px;
+}
+.list8 b {
+  color: #d5c5ff;
+  background: #a081ff20;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.monitor8 .pair8 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.monitor8 .pair8 + .primary {
+  margin-top: 18px;
+}
+.monitor8 [role="alert"] {
+  color: #ffacac;
+}
+@media (max-width: 850px) {
+  .desk .monitor8 .split5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bars8 i {
+    transition: none;
+  }
+}

@@ -2,6 +2,22 @@
 
 [Live app](https://buglens-ai-sk.vercel.app/) · [Team spaces](https://buglens-ai-sk.vercel.app/#app/Team) · [AI triage](https://buglens-ai-sk.vercel.app/#app/Triage)
 
+## Phase 8A and 8B · Browser monitoring
+
+[Open Monitor](https://buglens-ai-sk.vercel.app/#app/Monitor). Guests can simulate repeat events locally. Sign in, create or select a project, enter its exact HTTPS origin and copy the script into the head before other scripts. HTTP localhost and 127.0.0.1 work with an explicit development port. Use one project per origin. Allow the BugLens host in script-src and connect-src if your site uses a content security policy.
+
+```html
+<script src="https://buglens-ai-sk.vercel.app/buglens.js" data-key="YOUR_PUBLIC_PROJECT_KEY" data-release="1.0.0" data-environment="production"></script>
+```
+
+Use production, staging or development. Set a public release label (1–40 letters, digits, underscores, dots or hyphens). For a pinned build, run `npm ci && npm run build:sdk`, self-host `dist/buglens.js` without data attributes and call `BugLens.init({ key, endpoint: "https://buglens-ai-sk.vercel.app/api?resource=collect", release, environment })`. The returned function removes both listeners. The TypeScript source lives in sdk/browser.ts.
+
+Test on a connected development page with `setTimeout(() => { throw new TypeError("test") }, 0)` and `Promise.reject(new Error("test"))`. Monitor should show two groups. Repeat from the same position to increment a group. Select a group to file an issue. **Add sample** inserts a labeled dashboard event and counts toward totals. It does not exercise installation.
+
+- Window errors and unhandled rejections send a predefined error class and category, JS basename, line, column, release, environment and public key. Keep sensitive data out of filenames and labels. No raw messages, page paths, cookies or stack traces in the payload. Hosting infrastructure may log request metadata.
+- The server fingerprints those fields per project and atomically updates one MongoDB document. Group counts restart after eviction from the latest 50. The graph shows the last 60 minute buckets. The authenticated view follows version events via SSE with a polling fallback. Disconnect erases monitoring history. Filed issues remain.
+- Public keys allow submission only. Origin filtering reduces browser misuse but non-browser clients can forge headers. Treat events as untrusted. Only owners configure or rotate keys. Limits are 20 attempts per page per minute, 120 accepted per project per minute, and 180 requests per IP per server instance per minute. Delivery is best effort. Blocked scripts, offline events, caught errors and some cross-origin failures may be missing or indistinguishable. No paid service is required. Hosting and database quotas still apply.
+
 ## Phase 7 guided interview demo
 
 [Open the interactive demo](https://buglens-ai-sk.vercel.app/#demo). No account or provider credentials required. Three example reports cover checkout, mobile login and payment timeouts. Use the five steps to explain evidence, triage, local duplicate matching, workflow and analytics. Try applying High priority, linking the checkout duplicate and resolving the issue. Reset restores all 19 sample issues. The demo uses tab-scoped session storage and never writes to a real workspace. Local overlap scores are distinct from Gemini embedding scores.
