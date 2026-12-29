@@ -1,0 +1,238 @@
+.demo7 {
+  --tint: #a888ff;
+  background:
+    radial-gradient(ellipse 90% 480px at 75% 0%, #29204688, transparent),
+    #0b0b12;
+}
+.demoWrap {
+  max-width: 1190px;
+  margin: auto;
+  padding: 0 28px 48px;
+}
+.demoTop,
+.demoIntro,
+.demoActions,
+.demoHeading,
+.demoEnd,
+.demoMsg,
+.demoPrompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.demoTop {
+  padding: 20px 0;
+  border-bottom: 1px solid #ffffff16;
+}
+.demoTop button {
+  margin-left: auto;
+}
+.demoTop small,
+.demoIntro small,
+.demoHeading small {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: #bca0ff;
+  font-weight: 800;
+}
+.demoTop small {
+  border: 1px solid #8d7aff44;
+  border-radius: 20px;
+  padding: 5px 10px;
+}
+.demoIntro,
+.demoHeading,
+.demoEnd {
+  justify-content: space-between;
+}
+.demoIntro {
+  padding: 30px 0 25px;
+}
+.demoIntro h2 {
+  font-size: clamp(26px, 3.4vw, 39px);
+  margin: 4px 0;
+}
+.demo7 p {
+  margin: 6px 0;
+  color: #b8b6cb;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.demo7 label {
+  font-size: 12px;
+  color: #c9c6de;
+  display: grid;
+  gap: 6px;
+}
+.demoIntro label {
+  width: min(100%, 345px);
+}
+.demo7 select {
+  height: 43px;
+  font: inherit;
+  font-size: 14px;
+  color: #f5f3ff;
+  text-overflow: ellipsis;
+}
+.demoSteps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 5px;
+  background: #14141e;
+  border: 1px solid #ffffff14;
+  border-radius: 15px;
+  gap: 4px;
+}
+.demoSteps button {
+  height: 48px;
+  border-radius: 11px;
+  color: #aba9c1;
+}
+.demoSteps button:hover {
+  background: #ffffff09;
+}
+.demoSteps [aria-current] {
+  color: #fff;
+  background: linear-gradient(120deg, #6239bb, #854beb);
+  box-shadow: 0 4px 19px #6933cd30;
+}
+.demoStage {
+  animation: up 0.32s both;
+}
+.demoHeading {
+  margin: 26px 0 16px;
+}
+.demoHeading > div:first-child {
+  flex: 1 1 440px;
+}
+.demoHeading h2 {
+  font-size: 25px;
+  margin: 4px 0;
+}
+.demoHeading small {
+  color: #81dfca;
+  letter-spacing: 1px;
+}
+.demoTip,
+.demoPrompt {
+  padding: 14px 20px;
+  background: linear-gradient(105deg, #261f3b, #171823);
+  border: 1px solid #bca5ff24;
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.demoTip button {
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  color: #dfceff;
+}
+.demoTip svg {
+  flex: none;
+}
+.demoTip svg:last-child {
+  margin-left: auto;
+}
+.demoTip p {
+  margin: 7px 26px 0;
+  color: #ccc7df;
+  font-size: 13px;
+}
+.demoPrompt b {
+  margin-right: auto;
+}
+.demo7 .rim {
+  margin: 18px auto;
+  width: 100%;
+}
+.demo7 .product i {
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+}
+.demo7 .demoMsg {
+  color: #80e1c1;
+  margin: 12px 0;
+}
+.demoFields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+}
+.demoFields label {
+  text-transform: capitalize;
+}
+.demo7 .demoFields select {
+  width: 100%;
+  max-width: none;
+}
+.demo7 .demoEnd {
+  margin-top: 25px;
+  color: #b6adca;
+}
+.demo7 .studio form {
+  margin: 18px 0 0;
+  padding: 0;
+  width: auto;
+  max-width: none;
+}
+@media (max-width: 680px) {
+  .demoWrap {
+    padding: 0 14px 32px;
+  }
+  .demoTop small {
+    display: none;
+  }
+  .demoTop {
+    gap: 6px;
+  }
+  .demo7 .brand {
+    font-size: 17px;
+  }
+  .demo7 .brand img {
+    width: 23px;
+  }
+  .demoSteps button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    height: 58px;
+  }
+  .demoSteps {
+    gap: 1px;
+    padding: 3px;
+  }
+  .demoFields {
+    grid-template-columns: 1fr;
+  }
+  .demo7 .demoTop .primary,
+  .demo7 .demoTop .outline {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .demoIntro {
+    padding: 20px 0;
+  }
+  .demoTip {
+    padding: 12px;
+  }
+  .demoTip p {
+    margin: 6px 0;
+  }
+  .demo7 .demoTop .primary svg {
+    display: none;
+  }
+  .demoActions {
+    margin-left: auto;
+  }
+  .demo7 .row5 select {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demoStage {
+    animation: none;
+  }
+}

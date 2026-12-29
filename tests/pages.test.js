@@ -18,6 +18,17 @@ test("Phase 5 pages render populated and empty states and role-specific controls
   const { Team, Inbox } = await server.ssrLoadModule("/src/Team.jsx");
   const render = (view, props) =>
     renderToStaticMarkup(createElement(view, props));
+  const { default: Demo } = await server.ssrLoadModule("/src/Demo.jsx");
+  const tour = render(Demo, {});
+  for (const text of [
+    "Interview walkthrough",
+    "Checkout button is unresponsive",
+    "Duplicates",
+    "Workflow",
+    "Analytics",
+    "No live AI calls",
+  ])
+    assert.ok(tour.includes(text), text);
   const data = example();
   const { default: Triage } = await server.ssrLoadModule("/src/Triage.jsx");
   assert.match(render(Triage, data), /Sample developer report/);

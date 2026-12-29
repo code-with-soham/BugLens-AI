@@ -373,6 +373,9 @@ export default function Dashboard({
           ))}
         </div>
         <div className="base">
+          <a href="#demo">
+            <CirclePlay /> Guided demo
+          </a>
           <button onClick={() => watch("projects")}>
             <Clapperboard />
             Video guides

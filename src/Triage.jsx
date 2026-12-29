@@ -23,7 +23,7 @@ function download(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function Report({ item, project, save, busy, demo = false }) {
+export function Report({ item, project, save, busy, demo = false }) {
   const r = item.report;
   const [msg, show] = useState("");
   async function copy() {

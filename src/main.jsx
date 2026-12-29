@@ -16,6 +16,7 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 import Waves from "./Waves";
+import Demo from "./Demo.jsx";
 import Report from "./Report";
 
 async function request(op, data = {}) {
@@ -145,7 +146,7 @@ function Home({ start, label }) {
             <ArrowRight />
           </a>
           <a className="secondary" href="#demo">
-            <Play /> Try demo
+            <Play /> Guided demo
           </a>
         </div>
       </section>
@@ -171,7 +172,7 @@ function Home({ start, label }) {
           ],
           [
             "Is the demo free?",
-            "Yes. You can replay the sample and copy its report without an account or API key.",
+            "Yes. Explore three sample cases, review reports and update issues in a private tab without an account or API key.",
           ],
           [
             "What gets shared?",
@@ -210,11 +211,23 @@ function App() {
         window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", change);
-    request()
-      .then(set)
-      .catch(() => set({ accounts: false }));
     return () => window.removeEventListener("hashchange", change);
   }, []);
+  const inDemo = page === "#demo";
+  useEffect(() => {
+    if (inDemo) return;
+    let active = true;
+    request()
+      .then((value) => {
+        if (active) set(value);
+      })
+      .catch(() => {
+        if (active) set({ accounts: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [inDemo]);
   const { user, accounts } = session;
   if (page.startsWith("#app") || page === "#workspace")
     return accounts === undefined ? (
@@ -229,9 +242,9 @@ function App() {
         error={error}
       />
     );
-  const demo = page === "#demo",
-    auth = ["#login", "#signup", "#workspace"].includes(page);
-  const home = !demo && !auth;
+  if (page === "#demo") return <Demo />;
+  const auth = ["#login", "#signup", "#workspace"].includes(page);
+  const home = !auth;
   const start = user ? "#workspace" : !accounts ? "#app" : "#signup";
   const label = user
     ? "Workspace"
@@ -292,14 +305,14 @@ function App() {
       <main>
         {home ? (
           <Home start={start} label={label} />
-        ) : demo || user ? (
+        ) : user ? (
           <section className="workspace">
-            <h2>{demo ? "Interactive demo" : "Welcome, " + user.name}</h2>
+            <h2>{"Welcome, " + user.name}</h2>
             <p>Scripted example · Open Analyze to try your own file.</p>
             <a href="#app/Analyze" style={{ marginBottom: 24 }}>
               Analyze your own file →
             </a>
-            <Report key={page} auto={demo} />
+            <Report key={page} />
           </section>
         ) : accounts ? (
           <Auth

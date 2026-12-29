@@ -2,6 +2,10 @@
 
 [Live app](https://buglens-ai-sk.vercel.app/) · [Team spaces](https://buglens-ai-sk.vercel.app/#app/Team) · [AI triage](https://buglens-ai-sk.vercel.app/#app/Triage)
 
+## Phase 7 guided interview demo
+
+[Open the interactive demo](https://buglens-ai-sk.vercel.app/#demo). No account or provider credentials required. Three example reports cover checkout, mobile login and payment timeouts. Use the five steps to explain evidence, triage, local duplicate matching, workflow and analytics. Try applying High priority, linking the checkout duplicate and resolving the issue. Reset restores all 19 sample issues. The demo uses tab-scoped session storage and never writes to a real workspace. Local overlap scores are distinct from Gemini embedding scores.
+
 ## Collaborate on a project
 
 1. Sign in, open Team and create a workspace. Switch back to Personal and choose **Projects → Share**. Choose a team you own and confirm. Choose Share live. Team members open Live projects → Open live to work on the original issues, notes, attachments and reports. Changes flow both ways. Use Personal → Projects → Live · Manage → Stop sharing to end access. Older copies remain independent.
@@ -104,4 +108,5 @@ A single structured Gemini response provides the summary, cause hypothesis, evid
 Uses the existing server-side GEMINI_API_KEY. The app limits generation to 10 attempts per signed-in account per UTC day. Provider limits are shared and can be lower. There is no automatic retry or alternate provider. Use a free-tier Gemini project to avoid charges. Reports are generated on demand, with no scheduled emails or background submissions.
 
 Run npm test for transport, validation, MongoDB integration, permission and rendering coverage. The local tests use simulated Gemini responses.
+
 
