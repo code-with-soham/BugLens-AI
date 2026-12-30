@@ -1,7 +1,28 @@
-export function gitPath({ op, repo, login, sha, page = 1, number = 0 }) {
+export function gitPath({
+  op,
+  repo,
+  login,
+  sha,
+  installation,
+  page = 1,
+  number = 0,
+}) {
   if (!Number.isSafeInteger(page) || page < 1 || page > 10000)
     throw Error("Invalid page.");
   const paging = "per_page=100&sort=full_name&direction=asc&page=" + page;
+  if (op === "installations")
+    return "/user/installations?per_page=100&page=" + page;
+  if (
+    op === "installed" &&
+    Number.isSafeInteger(installation) &&
+    installation > 0
+  )
+    return (
+      "/user/installations/" +
+      installation +
+      "/repositories?per_page=100&page=" +
+      page
+    );
   if (op === "mine") return "/user/repos?visibility=all&" + paging;
   if (
     op === "public" &&

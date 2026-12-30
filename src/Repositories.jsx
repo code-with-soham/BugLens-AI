@@ -90,9 +90,11 @@ export function RepositoryPicker({
     visibility("All");
     wait(true);
     show(true);
-    change(credentials);
+    change(
+      config?.login && !credentials.token ? { connected: true } : credentials,
+    );
     try {
-      await allRepos(
+      const summary = await allRepos(
         owner,
         credentials.connected
           ? { ...credentials, owner: config.login }
@@ -102,6 +104,10 @@ export function RepositoryPicker({
           if (!c.signal.aborted) set(rows);
         },
       );
+      if (!c.signal.aborted && summary?.installations === 0)
+        warn(
+          "No GitHub App installations found. Use Manage repository access, install the app, then refresh to include private repositories.",
+        );
     } catch (e) {
       if (!c.signal.aborted) warn(e.message);
     } finally {

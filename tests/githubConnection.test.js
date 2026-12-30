@@ -48,13 +48,22 @@ test("paginated discovery deduplicates and restricts GitHub routes", async () =>
     undefined,
     (rows) => (combined = rows),
     async (q) =>
-      q.op === "mine"
-        ? [{ id: 1, full_name: "qa/private", private: true }]
-        : [{ id: 2, full_name: "qa/public" }],
+      q.op === "installations"
+        ? { installations: [{ id: 52 }] }
+        : q.op === "installed"
+          ? {
+              repositories: [
+                { id: 1, full_name: "qa/private", private: true },
+                { id: 3, full_name: "org/private", private: true },
+              ],
+            }
+          : q.op === "mine"
+            ? [{ id: 1, full_name: "qa/private", private: true }]
+            : [{ id: 2, full_name: "qa/public" }],
   );
   assert.deepEqual(
     combined.map((x) => x.repo),
-    ["qa/private", "qa/public"],
+    ["qa/private", "qa/public", "org/private"],
   );
   assert.ok(found.every((x) => x.private && !x.secret));
   assert.deepEqual(pages, [1, 2, 3]);
@@ -65,6 +74,37 @@ test("paginated discovery deduplicates and restricts GitHub routes", async () =>
     "/repos/foo/.github/commits?per_page=1",
   );
   assert.throws(() => gitPath({ op: "delete", repo: "a/b" }));
+});
+test("installation pagination preserves other results across a denied organization", async () => {
+  assert.throws(() => gitPath({ op: "installed", installation: "../" }));
+  let rows;
+  await assert.rejects(
+    allRepos(
+      "",
+      { connected: true },
+      undefined,
+      (r) => (rows = r),
+      async (q) => {
+        if (q.op === "mine") return [];
+        if (q.op === "installations")
+          return { installations: [{ id: 3 }, { id: 5 }] };
+        if (q.installation === 3) throw Error("Access denied");
+        assert.equal(
+          gitPath(q),
+          "/user/installations/5/repositories?per_page=100&page=" + q.page,
+        );
+        return {
+          total_count: 101,
+          repositories: Array.from(
+            { length: q.page === 1 ? 100 : 1 },
+            (_, i) => ({ id: 100 * q.page + i, private: true }),
+          ),
+        };
+      },
+    ),
+    /incomplete.*Access denied/,
+  );
+  assert.equal(rows.length, 101);
 });
 test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linking, unlink and password isolation", async (t) => {
   const mongo = await MongoMemoryServer.create({
