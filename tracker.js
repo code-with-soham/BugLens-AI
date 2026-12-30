@@ -71,6 +71,7 @@ export function tracker(database, digest) {
         db,
         owner,
         !pid && (!team || group.owner === memberKey(user)),
+        user,
       );
     }
     if (!allowed(view, pid, resource, req.method, id, req.body?.values))

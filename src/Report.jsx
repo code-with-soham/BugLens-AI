@@ -22,16 +22,36 @@ const observed =
   "The button briefly changes color, but the order summary stays open.";
 const expected = "The payment page should open.";
 export default function Report({ auto = false }) {
-  const [time, tick] = useState(auto ? 0 : 5),
-    [playing, play] = useState(auto),
+  const start =
+    auto &&
+    typeof window !== "undefined" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [time, tick] = useState(start ? 0 : 5),
+    [playing, play] = useState(start),
     [copied, copy] = useState("");
   useEffect(() => {
     if (!playing) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pause = () => {
+      if (motion.matches) play(false);
+    };
+    motion.addEventListener("change", pause);
     const id = setInterval(() => tick((t) => Math.min(8, t + 0.1)), 100);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      motion.removeEventListener("change", pause);
+    };
   }, [playing]);
   useEffect(() => {
-    if (time >= 8) play(false);
+    if (time >= 8) {
+      if (
+        auto &&
+        playing &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        tick(0);
+      else play(false);
+    }
   }, [time]);
   async function share() {
     try {

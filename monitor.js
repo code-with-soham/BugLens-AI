@@ -1,3 +1,4 @@
+import { investigate } from "./investigation.js";
 import { createHash, randomUUID } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import express from "express";
@@ -117,6 +118,7 @@ async function record(collection, filter, event) {
                       [
                         {
                           ...event,
+                          report: "$$old.report",
                           first: { $ifNull: ["$$old.first", now] },
                           last: now,
                           hits: { $add: [{ $ifNull: ["$$old.hits", 0] }, 1] },
@@ -207,7 +209,7 @@ function parseOrigin(input) {
       return url.origin;
   } catch {}
 }
-export async function monitor(req, res, db, owner, admin) {
+export async function monitor(req, res, db, owner, admin, user) {
   const _id = monitorId(owner, req.query.id);
   const collection = db.collection("monitors");
   const { op } = req.query;
@@ -215,14 +217,19 @@ export async function monitor(req, res, db, owner, admin) {
     return stream(collection, { _id }, req, res);
   if (req.method === "POST") {
     if (!admin) return res.sendStatus(403);
-    if (op === "enable") {
+    if (op === "investigate") {
+      try {
+        await investigate(db, _id, user, req.body);
+      } catch (e) {
+        if (e.safe) return res.status(e.status).json({ error: e.message });
+        throw e;
+      }
+    } else if (op === "enable") {
       const origin = parseOrigin(req.body?.origin);
       if (!origin)
-        return res
-          .status(400)
-          .json({
-            error: "Enter an HTTPS origin without a path, or HTTP localhost.",
-          });
+        return res.status(400).json({
+          error: "Enter an HTTPS origin without a path, or HTTP localhost.",
+        });
       try {
         await collection.insertOne({
           _id,
@@ -271,6 +278,7 @@ export async function monitor(req, res, db, owner, admin) {
   const doc = await collection.findOne({ _id });
   if (!doc) return res.json({ admin });
   if (!admin) delete doc.key;
+  delete doc.analysisLock;
   delete doc._id;
   res.json({ ...doc, admin });
 }

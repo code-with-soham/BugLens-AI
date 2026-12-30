@@ -7,9 +7,11 @@ import {
   Activity,
   Settings2,
   FlaskConical,
+  ScanSearch,
 } from "lucide-react";
 import { headers } from "./teamApi";
 import "./monitor.css";
+import Investigation from "./Investigation";
 
 async function request(id, op = "", body, signal) {
   const response = await fetch("/api?resource=monitor&id=" + id + "&op=" + op, {
@@ -306,7 +308,12 @@ function Connected({ id, ...props }) {
               </div>
             </section>
           )}
-          <Feed data={data} id={id} {...props} />
+          <Feed
+            data={data}
+            id={id}
+            {...{ pending, update, error }}
+            {...props}
+          />
         </>
       )}
     </>
@@ -363,7 +370,17 @@ function Preview() {
   );
 }
 const stamp = (value) => new Date(value).toLocaleString();
-function Feed({ data, id, issues = [], issueEdit, save, busy }) {
+function Feed({
+  data,
+  id,
+  issues = [],
+  issueEdit,
+  save,
+  busy,
+  pending,
+  update,
+  error,
+}) {
   const [selected, pick] = useState(""),
     [query, search] = useState(""),
     [now, time] = useState(Date.now);
@@ -397,7 +414,7 @@ function Feed({ data, id, issues = [], issueEdit, save, busy }) {
     g &&
     issues.find((i) => i.project === id && i.description?.includes(marker));
   const location = g && g.source + ":" + g.line + ":" + g.column;
-  function file() {
+  function file(report) {
     save("issues", "POST", "", {
       project: id,
       title: (g.type + " · " + g.category + " in " + location).slice(0, 110),
@@ -409,8 +426,25 @@ function Feed({ data, id, issues = [], issueEdit, save, busy }) {
         g.hits + " occurrences",
         "First seen " + stamp(g.first),
         "Last seen " + stamp(g.last),
-      ].join("\n"),
-      priority: "Medium",
+        ...(report
+          ? [
+              "",
+              "Incident assessment · " +
+                report.model +
+                " · " +
+                report.snapshot.hits +
+                " events",
+              "Severity · " + report.severity + " — " + report.rationale,
+              "Possible cause · " + report.hypothesis,
+              "Verify · " + report.check,
+              "Suggested change · " + report.fix,
+              "Test · " + report.test,
+            ]
+          : []),
+      ]
+        .join("\n")
+        .slice(0, 2000),
+      priority: report?.severity || "Medium",
     });
   }
   return (
@@ -468,7 +502,9 @@ function Feed({ data, id, issues = [], issueEdit, save, busy }) {
                     {r.source} · {r.environment}
                   </small>
                 </span>
-                <b>×{r.hits}</b>
+                <b>
+                  {r.report?.severity} ×{r.hits}
+                </b>
               </button>
             ))}
           </div>
@@ -503,15 +539,29 @@ function Feed({ data, id, issues = [], issueEdit, save, busy }) {
                   {value}
                 </div>
               ))}
-              {id && (
+              <div className="line5" style={{ marginTop: 16 }}>
                 <button
                   className="primary"
-                  disabled={busy}
-                  onClick={() => (issue ? issueEdit(issue) : file())}
+                  onClick={() => {
+                    pick(g.fingerprint);
+                    const panel = document.querySelector(".investigate8");
+                    panel?.focus({ preventScroll: true });
+                    panel?.scrollIntoView({ block: "start" });
+                  }}
                 >
-                  {issue ? "View issue" : "Create issue"} <ArrowUpRight />
+                  <ScanSearch />{" "}
+                  {g.report ? "View investigation" : "Investigate"}
                 </button>
-              )}
+                {id && (
+                  <button
+                    className="outline"
+                    disabled={busy}
+                    onClick={() => (issue ? issueEdit(issue) : file())}
+                  >
+                    {issue ? "View issue" : "Create issue"} <ArrowUpRight />
+                  </button>
+                )}
+              </div>
             </>
           ) : (
             <>
@@ -524,6 +574,20 @@ function Feed({ data, id, issues = [], issueEdit, save, busy }) {
           )}
         </section>
       </div>
+      {g && (
+        <Investigation
+          key={g.fingerprint}
+          group={g}
+          admin={data.admin}
+          guest={!id}
+          pending={pending}
+          update={update}
+          error={error}
+          pin={() => pick(g.fingerprint)}
+          file={id && !issue ? file : null}
+          busy={busy}
+        />
+      )}
     </>
   );
 }

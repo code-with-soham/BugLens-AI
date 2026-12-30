@@ -2,6 +2,14 @@
 
 [Live app](https://buglens-ai-sk.vercel.app/) · [Team spaces](https://buglens-ai-sk.vercel.app/#app/Team) · [AI triage](https://buglens-ai-sk.vercel.app/#app/Triage)
 
+## Phase 8C · Incident investigation
+
+Open [Monitor](https://buglens-ai-sk.vercel.app/#app/Monitor), select an error group and choose **Investigate**. A local assessment works without an API key. Set observed impact to an outcome you can verify. Owners can review the disclosure and choose **Investigate with Gemini**. Project members can read the latest saved report. Copy or download a text snapshot before disconnecting or before a group leaves the most recent 50. Choose **Create … priority issue** to file the assessment as an issue. Existing issues stay unchanged.
+
+Only the server-selected event fields and the impact choice go to Gemini. No origin, project name, key, raw message, full stack or source code is included. Keep filenames and release labels public. Code examples are illustrative, never executed. Counts measure events, not people. Confirm causes and test suggested fixes against your build.
+
+The existing Gemini configuration is reused. Owner requests share the 10-attempt daily UTC limit with issue triage. A project allows one active investigation. Unchanged reports are reused. New events keep the previous snapshot until an owner requests a refresh. Model availability and provider quotas still apply.
+
 ## Phase 8A and 8B · Browser monitoring
 
 [Open Monitor](https://buglens-ai-sk.vercel.app/#app/Monitor). Guests can simulate repeat events locally. Sign in, create or select a project, enter its exact HTTPS origin and copy the script into the head before other scripts. HTTP localhost and 127.0.0.1 work with an explicit development port. Use one project per origin. Allow the BugLens host in script-src and connect-src if your site uses a content security policy.

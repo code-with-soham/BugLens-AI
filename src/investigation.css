@@ -1,0 +1,104 @@
+.desk .studio .investigate8 {
+  scroll-margin-top: 90px;
+  background:
+    radial-gradient(ellipse at top right, #6c42e226, transparent 52%), #14141f;
+  border-color: #ab91ff45;
+}
+.desk .investigate8 .line5 > svg {
+  color: #c0a8ff;
+  width: 24px;
+  height: 24px;
+}
+.desk .investigate8 p {
+  font-size: 14px;
+  color: #cecbdf;
+}
+.desk .investigate8 .meta8,
+.desk .investigate8 small {
+  font-size: 12px;
+  color: #b4a8d9;
+}
+.severity8 {
+  background: #483a70;
+  color: #efe6ff;
+  padding: 6px 12px;
+  font-weight: 750;
+  border-radius: 20px;
+}
+.severity8.High,
+.severity8.Critical,
+.desk .investigate8 .stale8 {
+  background: #f6856b18;
+  color: #ffba98;
+}
+.severity8.Critical,
+.desk .investigate8 [role="alert"] {
+  color: #ff9ba7;
+}
+.severity8.Low {
+  background: #21443e;
+  color: #95f2d6;
+}
+.investigate8 h4 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 16px;
+  margin: 18px 0 8px;
+  color: #d7caff;
+}
+.finding8 {
+  background: #09091377;
+  border-radius: 14px;
+  padding: 16px;
+  border: 1px solid #ffffff14;
+}
+.finding8 h4 {
+  margin-top: 0;
+}
+.investigate8 .review8 {
+  border-top: 1px solid #ffffff22;
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.investigate8 .review8 label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.desk .investigate8 .review8 select {
+  max-width: 100%;
+  width: min(290px, 100%);
+}
+.investigate8 .review8 .approve8 {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  color: #d0cadf;
+  margin: 15px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.desk .investigate8 .approve8 input {
+  width: 17px;
+  flex: none;
+  height: 17px;
+  margin: 1px;
+  accent-color: #956eff;
+}
+.investigate8 .line5 button {
+  min-height: 40px;
+}
+.investigate8 [role="status"] {
+  color: #84ebce;
+  display: block;
+}
+@media (max-width: 600px) {
+  .desk .investigate8 button.primary,
+  .desk .investigate8 button.outline {
+    white-space: normal;
+    height: auto;
+    padding: 10px;
+    width: 100%;
+  }
+}

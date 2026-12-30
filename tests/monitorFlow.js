@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-export async function monitorFlow(url) {
+export async function monitorFlow(url, verifyIncident) {
   let cookie = "";
   const origin = "https://example.invalid";
   async function call(
@@ -75,6 +75,7 @@ export async function monitorFlow(url) {
       report.history.reduce((n, h) => n + h.count, 0),
       7,
     );
+    if (verifyIncident) await verifyIncident({ call, path, report, send });
     report = await call(path + "&op=test", {});
     assert.equal(report.groups[0].sample, true);
     const rotated = await call(path + "&op=rotate", {});

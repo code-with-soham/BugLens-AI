@@ -134,7 +134,7 @@ function Home({ start, label }) {
           </a>
         </div>
       </section>
-      <Report />
+      <Report auto />
       <Workflow />
       <section id="faq">
         <h2>Questions & answers</h2>

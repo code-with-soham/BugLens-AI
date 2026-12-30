@@ -53,36 +53,7 @@ export async function prepareReport(db, user, state, id, values) {
     fail(400, "Review and approve the issue text first.");
   if (!process.env.GEMINI_API_KEY?.trim())
     fail(503, "Gemini is unavailable. Your issue is saved.");
-  const today = new Date().toISOString().slice(0, 10);
-  const quota = await db
-    .collection("users")
-    .updateOne(
-      {
-        email: user.email,
-        $or: [
-          { "reports.day": { $ne: today } },
-          { "reports.count": { $lt: 10 } },
-        ],
-      },
-      [
-        {
-          $set: {
-            reports: {
-              day: today,
-              count: {
-                $cond: [
-                  { $eq: ["$reports.day", today] },
-                  { $add: ["$reports.count", 1] },
-                  1,
-                ],
-              },
-            },
-          },
-        },
-      ],
-    );
-  if (!quota.matchedCount)
-    fail(429, "Daily limit reached. Try again after midnight UTC.");
+  await reserveReport(db, user, fail);
   let report;
   try {
     report = await analyzeIssue(issue);
@@ -102,4 +73,35 @@ export async function prepareReport(db, user, state, id, values) {
   updated.issues.find((i) => i.id === id).report = report;
   updated.activity[0].action = "generated a developer report for";
   return updated;
+}
+
+export async function reserveReport(db, user, fail) {
+  const today = new Date().toISOString().slice(0, 10);
+  const quota = await db.collection("users").updateOne(
+    {
+      email: user.email,
+      $or: [
+        { "reports.day": { $ne: today } },
+        { "reports.count": { $lt: 10 } },
+      ],
+    },
+    [
+      {
+        $set: {
+          reports: {
+            day: today,
+            count: {
+              $cond: [
+                { $eq: ["$reports.day", today] },
+                { $add: ["$reports.count", 1] },
+                1,
+              ],
+            },
+          },
+        },
+      },
+    ],
+  );
+  if (!quota.matchedCount)
+    fail(429, "Daily limit reached. Try again after midnight UTC.");
 }

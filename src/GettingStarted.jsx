@@ -73,17 +73,8 @@ export function Workflow() {
       node.pause();
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.intersectionRatio >= 0.5) {
-          node.play().catch(() => {});
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    node.muted = true;
+    node.play().catch(() => {});
   }, [clip, reduce]);
   return (
     <section id="how" className="flow9">
@@ -169,6 +160,8 @@ export function Workflow() {
             aria-label={title + " · silent walkthrough"}
             src={"/" + clip + ".webm"}
             muted
+            autoPlay={!reduce}
+            loop={!reduce}
             playsInline
             controls
             preload="metadata"
