@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import { RepositoryPicker, BugFinder } from "./Repositories";
+import { provider, readGit } from "./gitClient";
+import React, { useState, useEffect } from "react";
 import { GitBranch } from "lucide-react";
 import { github, mapped } from "./github";
 export default function GitHub({
@@ -6,9 +8,32 @@ export default function GitHub({
   issues,
   projectEdit,
   admin,
+  user,
+  touring,
   ...props
 }) {
-  const [pid, choose] = useState("");
+  const [pid, choose] = useState(""),
+    [config, configure] = useState(),
+    [access, change] = useState({}),
+    [revision, reset] = useState(0);
+  function replace(next) {
+    change(next);
+    reset((n) => n + 1);
+  }
+  useEffect(() => {
+    if (!user || touring) return;
+    let active = true;
+    provider("status")
+      .then((x) => {
+        if (active) configure(x);
+      })
+      .catch(() => {
+        if (active) configure({ configured: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, touring]);
   const p =
     projects.find((x) => x.id === pid) ||
     projects.find((x) => x.repo) ||
@@ -19,8 +44,8 @@ export default function GitHub({
         <GitBranch />
         <div>
           <small>INTEGRATIONS / GITHUB</small>
-          <h2>Issue sync</h2>
-          <p>Bring in reports and reconcile status on demand.</p>
+          <h2>GitHub workspace</h2>
+          <p>Connect a repository, check code and sync issues.</p>
         </div>
         {p && (
           <select
@@ -41,13 +66,36 @@ export default function GitHub({
           </button>
         )}
       </div>
+      <RepositoryPicker
+        {...{
+          user,
+          projects,
+          admin,
+          choose,
+          access,
+          change: replace,
+          config,
+          touring,
+          ...props,
+        }}
+      />
       {p?.repo ? (
-        <Sync
-          key={p.id + p.repo}
-          p={p}
-          items={issues.filter((i) => i.project === p.id)}
-          {...props}
-        />
+        <>
+          <BugFinder
+            key={"finder-" + p.id + p.repo + revision}
+            p={p}
+            access={access}
+            items={issues.filter((i) => i.project === p.id)}
+            {...props}
+          />
+          <Sync
+            access={access}
+            key={p.id + p.repo + revision}
+            p={p}
+            items={issues.filter((i) => i.project === p.id)}
+            {...props}
+          />
+        </>
       ) : (
         <section>
           In project settings, paste a GitHub repository URL or enter
@@ -57,7 +105,7 @@ export default function GitHub({
     </div>
   );
 }
-function Sync({ p, items, save, busy, issueEdit }) {
+function Sync({ p, items, save, busy, issueEdit, access }) {
   const [token, auth] = useState(""),
     [result, list] = useState(),
     [page, go] = useState(1),
@@ -67,6 +115,19 @@ function Sync({ p, items, save, busy, issueEdit }) {
     [id, select] = useState("");
   const repo = p.repo,
     local = items.find((i) => i.id === id) || items[0];
+  async function read(number = 0, page = 1) {
+    if (token || (!access?.connected && !access?.token))
+      return github(repo, token, number, null, page);
+    const data = await readGit({ op: "issues", repo, number, page }, access);
+    if (Array.isArray(data))
+      return {
+        rows: data.filter((x) => !x.pull_request),
+        more: data.length === 20,
+      };
+    if (data.pull_request)
+      throw Error("Choose an issue instead of a pull request.");
+    return data;
+  }
   async function run(fn) {
     wait(true);
     report("");
@@ -80,7 +141,7 @@ function Sync({ p, items, save, busy, issueEdit }) {
   }
   const load = (n) =>
     run(async () => {
-      const response = await github(repo, token, 0, null, n);
+      const response = await read(0, n);
       list(response);
       go(n);
     });
@@ -128,6 +189,7 @@ function Sync({ p, items, save, busy, issueEdit }) {
   return (
     <fieldset disabled={loading || busy}>
       <section>
+        <h3>Issue sync</h3>
         <div className="line5">
           <h3>
             <a
@@ -164,10 +226,11 @@ function Sync({ p, items, save, busy, issueEdit }) {
           </button>
         </div>
         <p>
-          Public reads need no token. For private repositories or writes, use a
-          fine-grained token scoped to this repository with Issues read or write
-          access. Sent directly to GitHub and held in memory while this page is
-          open. Imported text is visible to everyone in the workspace.
+          Public reads need no token. Connected accounts can read authorized
+          issues. For writes, use a fine-grained token scoped to this repository
+          with Issues read or write access. Sent directly to GitHub and held in
+          memory while this page is open. Imported text is visible to everyone
+          in the workspace.
         </p>
       </section>
       {loading && <p role="status">Contacting GitHub…</p>}
@@ -269,10 +332,7 @@ function Sync({ p, items, save, busy, issueEdit }) {
                     className="outline"
                     onClick={() =>
                       run(async () =>
-                        link(
-                          await github(repo, token, local.github.number),
-                          local,
-                        ),
+                        link(await read(local.github.number), local),
                       )
                     }
                   >
@@ -302,9 +362,7 @@ function Sync({ p, items, save, busy, issueEdit }) {
                     className="outline"
                     disabled={!(+num > 0)}
                     onClick={() =>
-                      run(async () =>
-                        link(await github(repo, token, +num), local),
-                      )
+                      run(async () => link(await read(+num), local))
                     }
                   >
                     Link & pull status

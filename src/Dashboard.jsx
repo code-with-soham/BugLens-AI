@@ -593,6 +593,8 @@ export default function Dashboard({
           ) : tab === "GitHub" ? (
             <GitHub
               {...{
+                user,
+                touring: !!step,
                 projects,
                 issues,
                 projectEdit,
@@ -638,6 +640,12 @@ export default function Dashboard({
                     <Settings2 />
                     Edit project
                   </button>
+                )}
+                {catalog && admin && !liveProject() && (
+                  <a className="guide" href={path("GitHub")}>
+                    <GitBranch />
+                    Import from GitHub
+                  </a>
                 )}
                 <a
                   data-tour="analyze"

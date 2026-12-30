@@ -1,3 +1,4 @@
+import { GitLogin } from "./Repositories";
 import Welcome, { Workflow } from "./GettingStarted";
 import Dashboard from "./Dashboard";
 import React, { useEffect, useState } from "react";
@@ -97,6 +98,7 @@ function Auth({ signup, onUser }) {
         {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}{" "}
         <ArrowRight />
       </button>
+      <GitLogin />
       {signup ? "Already registered? " : "New to BugLens? "}
       <a href={signup ? "#login" : "#signup"}>
         {signup ? "Sign in" : "Create account"}
@@ -220,6 +222,36 @@ function App() {
       />
     );
   if (page === "#demo") return <Demo />;
+  if (page.startsWith("#github-error/")) {
+    const note = new Map([
+      [
+        "existing",
+        "An account already uses this email. Sign in with your password, then open GitHub and choose Connect GitHub.",
+      ],
+      [
+        "linked",
+        "That GitHub identity is already linked. Use the original account.",
+      ],
+      ["cancelled", "GitHub authorization was cancelled."],
+      ["expired", "The sign-in request expired. Start again."],
+      [
+        "email",
+        "Verify an email on GitHub and allow email access to create your account.",
+      ],
+    ]);
+    return (
+      <section className="workspace">
+        <h2>GitHub connection paused</h2>
+        <p role="alert">
+          {note.get(page.split("/")[1]) ||
+            "GitHub could not complete sign-in. Check the app permissions and retry."}
+        </p>
+        <a href={user ? "#app/GitHub" : "#login"}>
+          {user ? "Return to GitHub" : "Return to sign in"}
+        </a>
+      </section>
+    );
+  }
   const auth = ["#login", "#signup", "#workspace"].includes(page);
   const home = !auth;
   const start = user ? "#workspace" : !accounts ? "#app" : "#signup";

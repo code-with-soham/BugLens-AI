@@ -1,0 +1,168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MongoMemoryServer } from "mongodb-memory-server-core";
+import app, { disconnect } from "../api/index.js";
+import { checkFile } from "../src/bugRules.js";
+import { gitPath } from "../src/gitRoutes.js";
+import { allRepos } from "../src/gitClient.js";
+test("bug finder detects code issues without evaluating source", () => {
+  const rules = checkFile(
+    "sample.tsx",
+    `const x:number=0;function run(x:number){if(x=2)return true; if(x===NaN) return false; return true; alert("dead")}
+ [1].forEach(async i=>console.log(i));switch(x){case 1:break;case 1:break} const v=<div />`,
+  ).map((f) => f.rule);
+  assert.deepEqual(
+    new Set(rules),
+    new Set(["async", "condition", "nan", "dead", "case"]),
+  );
+  assert.equal(checkFile("ok.js", "const x='if(a=b)'; // a===NaN").length, 0);
+  assert.equal(checkFile("x.jsx", "const y=<;")[0].rule, "parse");
+  assert.equal(checkFile("x.json", "{x}")[0].rule, "json");
+  assert.equal(checkFile("x.js", "if(a===[]){}")[0].rule, "reference");
+});
+test("paginated discovery deduplicates and restricts GitHub routes", async () => {
+  const pages = [];
+  let found;
+  await allRepos(
+    "",
+    {},
+    undefined,
+    (rows) => (found = rows),
+    async (q) => {
+      pages.push(q.page);
+      assert.match(gitPath(q), /^\/user\/repos\?/);
+      return Array.from({ length: q.page === 3 ? 2 : 100 }, (_, i) => ({
+        id: i + (q.page - 1) * 99,
+        name: "abc",
+        full_name: "qa/abc",
+        private: true,
+        secret: "omitted",
+      }));
+    },
+  );
+  assert.equal(found.length, 200);
+  let combined;
+  await allRepos(
+    "",
+    { connected: true, owner: "qa" },
+    undefined,
+    (rows) => (combined = rows),
+    async (q) =>
+      q.op === "mine"
+        ? [{ id: 1, full_name: "qa/private", private: true }]
+        : [{ id: 2, full_name: "qa/public" }],
+  );
+  assert.deepEqual(
+    combined.map((x) => x.repo),
+    ["qa/private", "qa/public"],
+  );
+  assert.ok(found.every((x) => x.private && !x.secret));
+  assert.deepEqual(pages, [1, 2, 3]);
+  assert.throws(() => gitPath({ op: "blob", repo: "foo/../bar", sha: "abc" }));
+  assert.throws(() => gitPath({ op: "head", repo: "foo/.." }));
+  assert.equal(
+    gitPath({ op: "head", repo: "foo/.github" }),
+    "/repos/foo/.github/commits?per_page=1",
+  );
+  assert.throws(() => gitPath({ op: "delete", repo: "a/b" }));
+});
+test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linking, unlink and password isolation", async (t) => {
+  const mongo = await MongoMemoryServer.create({
+    binary: { version: "8.3.16" },
+  });
+  process.env.MONGODB_URI = mongo.getUri();
+  process.env.GITHUB_CLIENT_ID = "fixture";
+  process.env.GITHUB_CLIENT_SECRET = "mock-only";
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(async () => {
+    server.close();
+    await disconnect();
+    await mongo.stop();
+  });
+  const base = "http://127.0.0.1:" + server.address().port + "/api?";
+  const transport = globalThis.fetch;
+  let id = 110,
+    email = "qa@example.invalid",
+    verified = true;
+  t.mock.method(globalThis, "fetch", async (url, req) => {
+    if (url.startsWith(base)) return transport(url, req);
+    if (url === "https://github.com/login/oauth/access_token") {
+      assert.equal(req.body.get("code_verifier").length, 43);
+      return Response.json({ access_token: "local-test-access" });
+    }
+    assert.equal(req.headers.Authorization, "Bearer local-test-access");
+    if (url.endsWith("/user"))
+      return Response.json({ id, name: "GH Test", login: "mock" });
+    if (url.endsWith("/user/emails"))
+      return Response.json([{ primary: true, verified, email }]);
+    if (url.startsWith("https://api.github.com/user/repos?"))
+      return Response.json([{ name: "test" }]);
+    throw Error("Unexpected route");
+  });
+  const cookie = new Map();
+  async function call(op, body, status = 200) {
+    const r = await fetch(
+      base + (op.startsWith("op=") ? op : "resource=github&op=" + op),
+      {
+        method: body ? "POST" : "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "X-BugLens": "1",
+          cookie: [...cookie].map(([k, v]) => k + "=" + v).join("; "),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        redirect: "manual",
+      },
+    );
+    assert.equal(r.status, status, op.split("&")[0]);
+    for (const c of r.headers.getSetCookie()) {
+      assert.ok(c.includes("HttpOnly") && !c.includes("local-test-access"));
+      const [name, value] = c.split(";")[0].split("=");
+      cookie.set(name, value);
+    }
+    return status === 302
+      ? r.headers.get("location")
+      : status === 200
+        ? r.json()
+        : null;
+  }
+  const start = async (link = false) => {
+    const url = new URL((await call("start", { link })).url);
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    return "callback&code=example&state=" + url.searchParams.get("state");
+  };
+  const cb = async (path) => call(path, undefined, 302);
+  await call("read", { op: "mine" }, 401);
+  assert.equal(await cb((await start()) + "bad"), "/#github-error/expired");
+  verified = false;
+  assert.equal(await cb(await start()), "/#github-error/email");
+  verified = true;
+  const path = await start(),
+    nonce = cookie.get("blflow");
+  assert.equal(await cb(path), "/#app/GitHub");
+  cookie.set("blflow", nonce);
+  assert.equal(await cb(path), "/#github-error/expired");
+  assert.equal((await call("status")).login, "mock");
+  assert.equal((await call("read", { op: "mine" }))[0].name, "test");
+  await call("unlink", {}, 409);
+  await call("op=logout", {});
+  await call("op=login", { email, password: "test-pass-123" }, 401);
+  assert.equal(await cb(await start()), "/#app/GitHub");
+  await call("op=logout", {});
+  id = 111;
+  email = "second@example.invalid";
+  await call("op=signup", {
+    name: "Original",
+    email,
+    password: "test-pass-123",
+  });
+  await call("op=logout", {});
+  assert.equal(await cb(await start()), "/#github-error/existing");
+  await call("op=login", { email, password: "test-pass-123" });
+  assert.equal(await cb(await start(true)), "/#app/GitHub");
+  assert.equal((await call("status")).canUnlink, true);
+  await call("unlink", {});
+  assert.equal((await call("status")).linked, false);
+  await call("read", { op: "mine" }, 401);
+});

@@ -1,0 +1,132 @@
+.gitLogin {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+form .gitLogin {
+  margin: 0 0 20px;
+}
+.gitLogin button {
+  min-height: 44px;
+  border: 1px solid #afa8e944;
+  background: #232134;
+  border-radius: 12px;
+  width: 100%;
+  padding: 0 16px;
+}
+.gitLogin small {
+  color: #c7bddf;
+  max-width: 320px;
+}
+.desk .studio .sources10,
+.desk .studio .finder10 {
+  background:
+    radial-gradient(ellipse at right top, #6336ad26, transparent 65%), #151520;
+  overflow-wrap: anywhere;
+}
+.sources10 .line5 + .line5,
+.sources10 .line5 + details,
+.sources10 details,
+.finder10 details {
+  margin: 16px 0;
+}
+.desk .studio .sources10 details,
+.desk .studio .finder10 details {
+  padding: 14px;
+  font-size: 13px;
+  background: #0e0d18;
+  border-radius: 12px;
+  text-align: left;
+}
+.desk .studio .sources10 summary,
+.desk .studio .finder10 summary {
+  margin: 0;
+  font-size: 14px;
+  color: #d0c6ea;
+}
+.desk .studio .sources10 p,
+.desk .studio .finder10 p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.desk .studio .sources10 p a,
+.desk .studio .finder10 p a {
+  display: inline;
+}
+.repos10 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.desk .repos10 button {
+  padding: 15px;
+  text-align: left;
+  background: #1e1d2d;
+  border-radius: 14px;
+  border: 1px solid #c7abff26;
+  justify-content: flex-start;
+}
+.repos10 svg,
+.sources10 .line5 > svg,
+.finder10 .line5 > svg {
+  color: #b99dff;
+  flex: none;
+}
+.repos10 small {
+  display: block;
+  margin-top: 6px;
+}
+.desk .repos10 button[aria-pressed="true"],
+.desk .repos10 button:hover {
+  border-color: #a887ff;
+  background: #9264ff24;
+}
+.link10,
+.finding10 {
+  border-radius: 14px;
+  border: 1px solid #ad97ff42;
+  background: #09091388;
+  padding: 18px;
+  margin: 14px 0;
+}
+.link10 h3 + button {
+  margin-top: 14px;
+}
+.finding10 strong {
+  display: block;
+  margin: 6px 0;
+  font-size: 16px;
+}
+.finding10 a {
+  justify-content: flex-start;
+}
+.desk .finding10 small {
+  color: #ffb699;
+}
+.finder10 progress {
+  width: 100%;
+  accent-color: #81e9cf;
+  margin-top: 14px;
+}
+.desk .finder10 .line5 b {
+  color: #83ead1;
+}
+.desk .studio .sources10 [role="alert"],
+.desk .studio .finder10 [role="alert"] {
+  color: #ffacb8;
+}
+@media (max-width: 560px) {
+  .desk .sources10 .line5 > input {
+    flex-basis: 100%;
+  }
+  .desk .sources10 .line5 > select {
+    width: 100%;
+  }
+  .desk .sources10 button,
+  .desk .finder10 button {
+    white-space: normal;
+    height: auto;
+    min-height: 42px;
+  }
+}

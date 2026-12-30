@@ -146,3 +146,20 @@ Uses the existing server-side GEMINI_API_KEY. The app limits generation to 10 at
 Run npm test for transport, validation, MongoDB integration, permission and rendering coverage. The local tests use simulated Gemini responses.
 
 
+
+## GitHub sign-in, repository library and bug finder
+
+1. In Projects, choose **Import from GitHub**, or open **GitHub** in the sidebar. Search public repositories by username or organization without credentials. A signed-in user can also choose **Connect GitHub**. New users can choose **Continue with GitHub** at sign-up.
+2. Use **Manage repository access** to install the GitHub App and grant selected or all repositories. Organizations may require approval. Refresh to load every page of accessible repositories plus your public repositories. Filter by name or visibility. For temporary access, a fine-grained read token goes directly from the browser to GitHub.
+3. Choose a repository. Workspace owners can create a project or link an existing one. Linking stores the repository name in the workspace. Each member needs independent GitHub access to read private code.
+4. Choose **Check for bugs**. The browser reads the default branch commit, checks and statuses, then parses eligible JavaScript, TypeScript, JSX, TSX and strict JSON in a worker. Select **Scan next** for each additional batch of 12 files. Source is never executed, saved in MongoDB or sent to Gemini by the scanner. Connected requests pass through the BugLens API. Direct public and token reads go to GitHub.
+5. Inspect file and line links before choosing **Create issue**. This shares finding metadata, the commit link and suggested next step with the workspace. Publishing to GitHub remains a separate manual action.
+
+This is a static check for common mistakes, including assignments in conditions, comparisons with NaN, unreachable statements and async callbacks in forEach. It can miss bugs or report false positives. Use Monitor for runtime errors. Generated paths, large files over 200 KB and unsupported formats are excluded. Results show skipped files and partial coverage. GitHub rate limits, truncated trees and unavailable checks can limit coverage. The connected API caps trees at 12,000 entries. Up to 100 checks and 100 statuses are requested per commit, with up to 30 findings per file.
+
+### Enable the GitHub App
+
+- [Register a GitHub App](https://github.com/settings/apps/new) with homepage https://buglens-ai-sk.vercel.app and callback https://buglens-ai-sk.vercel.app/api?resource=github&op=callback . Disable webhooks. Allow installation on other accounts for multi-user access.
+- Set read-only repository permissions for Contents, Issues, Checks and Commit statuses, plus account permission for Email addresses. Metadata is included automatically. No private key or webhook secret is needed.
+- Set server-only GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and GITHUB_APP_SLUG (the part after github.com/apps/) in Vercel Production, then redeploy. Never commit credentials. For a different domain or development, set GITHUB_CALLBACK_URL to its registered absolute API callback URL. Keep MONGODB_URI configured.
+- OAuth uses a ten-minute single-use state, PKCE and a browser nonce. GitHub-only sign-up requires a verified primary email. Existing email users must sign in with their password before linking. The GitHub access token is encrypted in an HTTP-only cookie bound to the BugLens session for at most eight hours. Reconnect when it expires. Password accounts may unlink in BugLens. Revoke the provider grant in GitHub account settings to withdraw GitHub authorization.

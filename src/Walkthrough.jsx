@@ -106,7 +106,7 @@ const steps = [
     "GitHub",
     "nav-GitHub",
     "Connect a repository",
-    "Optionally add a repository in Projects. In GitHub, browse public issues and sync on demand. Private access or posting requires a scoped GitHub token.",
+    "Open GitHub to find repositories, link one to a project and run Bug finder. Review check failures and code findings before filing an issue.",
   ],
   [
     "Monitor",

@@ -21,7 +21,7 @@ function repository(value) {
     input,
   );
   const repo = url ? url[1].replace(/\/$/, "").replace(/\.git$/i, "") : input;
-  if (repo.length > 140 || !/^[\w-]+\/[\w-][\w.-]*$/.test(repo))
+  if (repo.length > 140 || !/^[\w-]+\/(?!\.{1,2}$)[\w.-]+$/.test(repo))
     throw Error(
       "Enter owner/repository or https://github.com/owner/repository.",
     );

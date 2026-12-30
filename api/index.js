@@ -1,3 +1,4 @@
+import { githubAuth, prepareGitHub } from "../githubAuth.js";
 import { prepareReplays } from "../replays.js";
 import { installCollector } from "../monitor.js";
 import { prepareMedia } from "../media.js";
@@ -75,6 +76,7 @@ async function connect() {
     .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   await prepareMedia(db);
   await prepareReplays(db);
+  await prepareGitHub(db);
   await db.collection("monitors").createIndex({ key: 1 }, { unique: true });
   return db;
 }
@@ -100,6 +102,19 @@ app.use((req, res, next) => {
   )
     return res.status(403).json({ error: "Invalid request." });
   next();
+});
+app.all(
+  "/api",
+  (req, res, next) =>
+    req.query.resource === "github" && req.query.op === "start"
+      ? authLimit(req, res, next)
+      : next(),
+  githubAuth(database, digest, options, lifetime),
+);
+const authLimit = rateLimit({
+  windowMs: 600000,
+  limit: 30,
+  message: { error: "Too many attempts. Retry later." },
 });
 app.all("/api", tracker(database, digest));
 app.get("/api", async (req, res) => {
@@ -138,7 +153,11 @@ app.post(
     if (op === "logout") {
       if (req.cookies.sid)
         await sessions.deleteOne({ _id: digest(req.cookies.sid) });
-      return res.clearCookie("sid", options).json({});
+      return res
+        .clearCookie("sid", options)
+        .clearCookie("blgithub", options)
+        .clearCookie("blflow", { ...options, sameSite: "lax" })
+        .json({});
     }
     if (!["signup", "login"].includes(op)) return res.sendStatus(404);
     const { password, email: raw, name: full } = req.body || {};
@@ -176,7 +195,10 @@ app.post(
     } else {
       account = await users.findOne({ email });
       const hash = await derive(password, account?.salt ?? randomBytes(16));
-      if (!account || !timingSafeEqual(hash, Buffer.from(account.hash, "hex")))
+      if (
+        !account?.hash ||
+        !timingSafeEqual(hash, Buffer.from(account.hash, "hex"))
+      )
         return res.status(401).json({ error: "Incorrect email or password." });
     }
     const user = { email, name: account.name };
@@ -186,7 +208,10 @@ app.post(
       user,
       expires: new Date(Date.now() + lifetime),
     });
-    res.cookie("sid", token, { ...options, maxAge: lifetime }).json({ user });
+    res
+      .cookie("sid", token, { ...options, maxAge: lifetime })
+      .clearCookie("blgithub", options)
+      .json({ user });
   },
 );
 app.use((err, req, res, next) => {

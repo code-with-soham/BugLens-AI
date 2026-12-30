@@ -1,6 +1,6 @@
 export async function github(repo, token = "", number = 0, body, page = 1) {
   if (
-    !/^[\w-]+\/[\w-][\w.-]*$/.test(repo) ||
+    !/^[\w-]+\/(?!\.{1,2}$)[\w.-]+$/.test(repo) ||
     !Number.isSafeInteger(number) ||
     number < 0 ||
     !Number.isSafeInteger(page) ||
