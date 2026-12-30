@@ -72,6 +72,7 @@ export function RepositoryPicker({
     [loaded, show] = useState(false),
     [token, enter] = useState(""),
     [target, select] = useState(""),
+    [preview, inspect] = useState(false),
     [picked, pick] = useState(null),
     [name, rename] = useState("");
   const controller = useRef();
@@ -82,6 +83,7 @@ export function RepositoryPicker({
   async function load(owner, credentials) {
     controller.current?.abort();
     const c = (controller.current = new AbortController());
+    inspect(false);
     set([]);
     warn("");
     go(0);
@@ -188,8 +190,8 @@ export function RepositoryPicker({
       )}
       {config?.login && (
         <p>
-          Install the GitHub App on each account or organization to include
-          private repositories. After granting access, click Refresh.{" "}
+          To include private repositories, install the GitHub App and choose
+          which repositories to allow. Then click Refresh.{" "}
           <a
             href={config.install || "https://github.com/settings/installations"}
             target="_blank"
@@ -284,6 +286,13 @@ export function RepositoryPicker({
         </button>
       )}
       {error && <p role="alert">{error}</p>}
+      {loaded && !loading && !login && access.connected && (
+        <p role="status">
+          {repos.filter((x) => !x.private).length} public ·{" "}
+          {repos.filter((x) => x.private).length} private · Only repositories
+          accessible to your connected GitHub account are listed.
+        </p>
+      )}
       {loaded && (
         <>
           <div className="line5">
@@ -320,6 +329,7 @@ export function RepositoryPicker({
                 key={r.id}
                 aria-pressed={r.id === picked?.id}
                 onClick={() => {
+                  inspect(false);
                   pick(r);
                   rename(r.name.slice(0, 60));
                   select("");
@@ -362,6 +372,26 @@ export function RepositoryPicker({
       {picked && (
         <div className="link10">
           <h3>{picked.repo}</h3>
+          {!connected && (
+            <>
+              <button
+                className="outline"
+                aria-expanded={preview}
+                onClick={() => inspect(!preview)}
+              >
+                <ScanSearch />{" "}
+                {preview ? "Close preview" : "Scan without linking"}
+              </button>
+              {preview && (
+                <BugFinder
+                  key={picked.id}
+                  p={{ repo: picked.repo }}
+                  access={access}
+                  items={[]}
+                />
+              )}
+            </>
+          )}
           {connected ? (
             <button className="primary" onClick={connect}>
               Open {connected.name}
@@ -501,6 +531,9 @@ export function BugFinder({ p, access, save, busy, items, issueEdit }) {
         </button>
       </div>
       <p>
+        {!p.id && (
+          <strong>Private preview · No project or issue will be saved. </strong>
+        )}
         {p.repo} · Check the latest default branch commit, GitHub checks and
         build statuses. Scan JavaScript, TypeScript and JSON in your browser, 12
         files at a time. No repository code runs or goes to Gemini.
@@ -563,14 +596,15 @@ export function BugFinder({ p, access, save, busy, items, issueEdit }) {
                 ? "No matching patterns in checked files."
                 : "No source files checked."}{" "}
               A clean scan cannot rule out runtime errors.{" "}
-              <a href={"#app/Monitor/" + p.id}>Open Monitor ↗</a>
+              {p.id && <a href={"#app/Monitor/" + p.id}>Open Monitor ↗</a>}
             </p>
           )}
           {results.length > 0 && (
             <p>
               Review each finding. These checks can produce false positives.
-              Creating an issue shares its title and location with this
-              workspace.
+              {p.id
+                ? "Creating an issue shares its title and location with this workspace."
+                : "Link a project to create issues."}
             </p>
           )}
           {results.slice(0, limit).map((f, i) => {
@@ -601,29 +635,31 @@ export function BugFinder({ p, access, save, busy, items, issueEdit }) {
                   {f.path ? f.path + ":" + f.line : "View commit checks"} ↗
                 </a>
                 <p>{f.fix}</p>
-                <button
-                  disabled={busy}
-                  className="outline"
-                  onClick={() =>
-                    linked
-                      ? issueEdit(linked)
-                      : save("issues", "POST", "", {
-                          project: p.id,
-                          title: (
-                            f.title + (f.path ? " · " + f.path : "")
-                          ).slice(0, 110),
-                          description: (
-                            tag +
-                            "\n\n" +
-                            f.fix +
-                            "\n\nReview against the linked commit before changing code."
-                          ).slice(0, 2000),
-                          priority: f.priority,
-                        })
-                  }
-                >
-                  {linked ? "View BL-" + linked.id : "Create issue"}
-                </button>
+                {p.id && (
+                  <button
+                    disabled={busy}
+                    className="outline"
+                    onClick={() =>
+                      linked
+                        ? issueEdit(linked)
+                        : save("issues", "POST", "", {
+                            project: p.id,
+                            title: (
+                              f.title + (f.path ? " · " + f.path : "")
+                            ).slice(0, 110),
+                            description: (
+                              tag +
+                              "\n\n" +
+                              f.fix +
+                              "\n\nReview against the linked commit before changing code."
+                            ).slice(0, 2000),
+                            priority: f.priority,
+                          })
+                    }
+                  >
+                    {linked ? "View BL-" + linked.id : "Create issue"}
+                  </button>
+                )}
               </div>
             );
           })}
