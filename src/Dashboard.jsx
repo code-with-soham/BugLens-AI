@@ -1,9 +1,10 @@
+import Walkthrough, { onboardingKey, tourStart, tourStep } from "./Walkthrough";
 import Monitor from "./Monitor";
 import { Radio } from "lucide-react";
 import Discover from "./Discover";
 import Capture from "./Capture";
 import { ScanLine } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
   LayoutDashboard,
   Folders,
@@ -71,6 +72,10 @@ export default function Dashboard({
   logout,
   error: authError,
 }) {
+  const seenKey = onboardingKey(user);
+  const [index, move] = useState(() =>
+    tourStart(page, localStorage.getItem(seenKey)),
+  );
   const [data, set] = useState(),
     [edit, open] = useState(),
     [error, warn] = useState(""),
@@ -109,9 +114,38 @@ export default function Dashboard({
     localStorage.setItem(readKey, String(data.version));
   };
   const unread = data?.activity?.filter((a) => a.version > read).length || 0;
-  const [, tab = "Overview", pid = "", priority = "", status = ""] = page
+  const priorPage = useRef(page);
+  useLayoutEffect(() => {
+    if (page === priorPage.current) return;
+    priorPage.current = page;
+    move(page.startsWith("#app/Tour") ? tourStart(page, true) : null);
+  }, [page]);
+  const step =
+    index === null ? null : tourStep(index, user, admin && !liveProject());
+  const [, route = "Overview", scope = "", priority = "", status = ""] = page
     .replaceAll("%20", " ")
     .split("/");
+  const tab = step?.tab || route,
+    pid = step ? "" : scope;
+  function finish(completed) {
+    localStorage.setItem(seenKey, completed ? "done" : "skipped");
+    move(null);
+    const destination = completed
+      ? data.projects.length
+        ? "Analyze"
+        : "Projects"
+      : "Overview";
+    if (page.startsWith("#app/Tour") || completed)
+      location.replace(path(destination));
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() => {
+      const target =
+        completed && data.projects.length
+          ? ".desk .drop"
+          : ".desk .toolbar .primary";
+      document.querySelector(target)?.focus({ preventScroll: true });
+    });
+  }
   const path = (view, p = "", pr = "", s = "") =>
     "#app/" + view + "/" + p + "/" + pr + "/" + s;
   const goto = (...args) => {
@@ -124,7 +158,7 @@ export default function Dashboard({
   }, [user]);
   useEffect(() => {
     toggle(false);
-    window.scrollTo(0, 0);
+    if (!step) window.scrollTo({ top: 0, behavior: "instant" });
   }, [page]);
   useEffect(() => {
     if (!search || !data) return;
@@ -297,7 +331,10 @@ export default function Dashboard({
   return (
     <div
       className={
-        "desk " + (drawer ? "opened " : "") + (collapsed ? "compact" : "")
+        "desk " +
+        (drawer || step?.target.startsWith("nav-") ? "opened " : "") +
+        (collapsed ? "compact" : "") +
+        (step ? " touring9" : "")
       }
       style={{ "--tint": color }}
     >
@@ -309,6 +346,12 @@ export default function Dashboard({
         />
       )}
       <aside
+        onKeyDown={(e) => {
+          if (drawer && e.key === "Escape") {
+            toggle(false);
+            document.querySelector(".desk .mobile")?.focus();
+          }
+        }}
         onClick={(e) => {
           if (e.target.closest("a")) {
             toggle(false);
@@ -340,6 +383,7 @@ export default function Dashboard({
         {routes.map(([name, Icon]) => (
           <a
             key={name}
+            data-tour={"nav-" + name}
             className={
               tab === name && (!pid || tab === "Triage" || tab === "Monitor")
                 ? "selected"
@@ -378,6 +422,9 @@ export default function Dashboard({
           ))}
         </div>
         <div className="base">
+          <a href="#welcome">
+            <CirclePlay /> Getting started
+          </a>
           <a href="#demo">
             <CirclePlay /> Guided demo
           </a>
@@ -423,8 +470,14 @@ export default function Dashboard({
           </button>
           <button
             aria-label="Open menu"
+            aria-expanded={drawer}
             className="mobile"
-            onClick={() => toggle(true)}
+            onClick={() => {
+              toggle(true);
+              requestAnimationFrame(() =>
+                document.querySelector(".desk aside .brand")?.focus(),
+              );
+            }}
           >
             <Menu />
           </button>
@@ -469,6 +522,7 @@ export default function Dashboard({
             {!!unread && <small>{unread}</small>}
           </a>
           <button
+            data-tour="new"
             disabled={!admin && !projects.length}
             style={{
               marginLeft: [
@@ -554,6 +608,7 @@ export default function Dashboard({
             />
           ) : tab === "Analyze" ? (
             <Capture
+              touring={!!step}
               {...{ user, issues, projects, pid, save, busy }}
               newProject={() => projectEdit()}
             />
@@ -584,7 +639,11 @@ export default function Dashboard({
                     Edit project
                   </button>
                 )}
-                <a className="guide" href={path("Analyze", pid)}>
+                <a
+                  data-tour="analyze"
+                  className="guide"
+                  href={path("Analyze", pid)}
+                >
                   <ScanLine />
                   Analyze
                 </a>
@@ -891,11 +950,19 @@ export default function Dashboard({
             controls
             playsInline
             muted
-            autoPlay
+            autoPlay={
+              !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            }
             key={movie}
             src={"/" + movie + ".webm"}
           />
         </Modal>
+      )}
+      {step && (
+        <Walkthrough
+          {...{ step, index, move, finish }}
+          hasProjects={!!projects.length}
+        />
       )}
       {toast && <div role="status">{toast}</div>}
     </div>

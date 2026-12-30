@@ -58,7 +58,8 @@
     transparent 1px 25%
   );
 }
-.bars8 i {
+.monitor8 .bars8 i {
+  width: auto;
   flex: 1;
   border-radius: 4px 4px 0 0;
   background: linear-gradient(#6ee7d0, #8063ef);
@@ -123,7 +124,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bars8 i {
+  .monitor8 .bars8 i {
     transition: none;
   }
 }

@@ -27,6 +27,7 @@ export default function Capture({
   save,
   busy,
   newProject,
+  touring,
 }) {
   const [file, choose] = useState(),
     [url, preview] = useState(""),
@@ -60,7 +61,7 @@ export default function Capture({
   );
   useEffect(() => {
     const paste = (e) => {
-      if (!locked && e.clipboardData.files.length)
+      if (!touring && !locked && e.clipboardData.files.length)
         pick(e.clipboardData.files[0]);
     };
     window.addEventListener("paste", paste);
@@ -208,6 +209,7 @@ export default function Capture({
               </button>
               <div className="samples">
                 <button
+                  data-tour="sample"
                   className="tryfile"
                   disabled={locked}
                   onClick={async () => pick(await sample())}
@@ -291,6 +293,7 @@ export default function Capture({
           <label>
             What did you expect? <small>Optional</small>
             <textarea
+              data-tour="context"
               maxLength={500}
               disabled={locked}
               placeholder="I expected checkout to open the payment page."
@@ -345,6 +348,7 @@ export default function Capture({
           )}
           <button
             disabled={locked || !file || (mode === "gemini" && !consent)}
+            data-tour="generate"
             className="primary run"
             onClick={analyze}
           >
@@ -355,7 +359,7 @@ export default function Capture({
         </section>
         <section>
           <div className="flex">
-            <h3>02 &nbsp; Report draft</h3>
+            <h3 data-tour="draft">02 &nbsp; Report draft</h3>
             {draft && (
               <button onClick={copyDraft}>
                 {copied ? <Check /> : <Copy />}

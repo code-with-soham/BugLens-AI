@@ -1,3 +1,4 @@
+import Welcome, { Workflow } from "./GettingStarted";
 import Dashboard from "./Dashboard";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,9 +10,6 @@ import {
   EyeOff,
   LogOut,
   ArrowLeft,
-  Video,
-  ScanLine,
-  ListChecks,
 } from "lucide-react";
 import "@fontsource-variable/manrope";
 import "./style.css";
@@ -106,23 +104,6 @@ function Auth({ signup, onUser }) {
     </form>
   );
 }
-const features = [
-  [
-    Video,
-    "Capture the issue",
-    "Follow the sample checkout flow and watch the cursor move.",
-  ],
-  [
-    ScanLine,
-    "Find the failed click",
-    "Jump to 00:04 to see exactly where checkout stops.",
-  ],
-  [
-    ListChecks,
-    "Share the evidence",
-    "Copy the steps and expected behavior into your issue tracker.",
-  ],
-];
 function Home({ start, label }) {
   return (
     <>
@@ -140,6 +121,9 @@ function Home({ start, label }) {
           See how a screen recording becomes a bug report with clear steps,
           timestamps, and expected behavior.
         </p>
+        <a className="start9" href="#welcome">
+          <ArrowRight /> New here? Start with a walkthrough
+        </a>
         <div className="buttons">
           <a className="primary" href={start}>
             {label}
@@ -151,18 +135,7 @@ function Home({ start, label }) {
         </div>
       </section>
       <Report />
-      <section id="how">
-        <h2>How it works</h2>
-        <div className="features">
-          {features.map(([Icon, title, desc]) => (
-            <div key={title}>
-              <Icon />
-              <h3>{title}</h3>
-              {desc}
-            </div>
-          ))}
-        </div>
-      </section>
+      <Workflow />
       <section id="faq">
         <h2>Questions & answers</h2>
         {[
@@ -208,11 +181,15 @@ function App() {
       captureInvite();
       go(location.hash);
       if (!["#faq", "#how", "#example"].includes(location.hash))
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
+  useEffect(() => {
+    if (["#how", "#faq", "#example"].includes(page))
+      document.getElementById(page.slice(1))?.scrollIntoView();
+  }, [page]);
   const inDemo = page === "#demo";
   useEffect(() => {
     if (inDemo) return;
@@ -273,6 +250,7 @@ function App() {
         </a>
         {home && (
           <nav>
+            <a href="#welcome">Getting started</a>
             <a href="#app">Dashboard</a>
             <a href="#app/Analyze">Analyze</a>
             <a href="#how">How it works</a>
@@ -304,7 +282,11 @@ function App() {
       {error && <p role="alert">{error}</p>}
       <main>
         {home ? (
-          <Home start={start} label={label} />
+          page === "#welcome" ? (
+            <Welcome {...{ user, accounts }} />
+          ) : (
+            <Home start={start} label={label} />
+          )
         ) : user ? (
           <section className="workspace">
             <h2>{"Welcome, " + user.name}</h2>

@@ -29,6 +29,17 @@ test("Phase 5 pages render populated and empty states and role-specific controls
     "No live AI calls",
   ])
     assert.ok(tour.includes(text), text);
+  const { tourStart, tourStep } = await server.ssrLoadModule(
+    "/src/Walkthrough.jsx",
+  );
+  assert.equal(tourStart("#workspace", null), 0);
+  assert.equal(tourStart("#app", "skipped"), null);
+  assert.equal(tourStart("#app/Team", null), null);
+  assert.equal(tourStart("#app/Tour/report", "done"), 3);
+  assert.equal(tourStart("#app/Tour/tools", "done"), 9);
+  assert.equal(tourStep(2, {}, false).target, "nav-Projects");
+  assert.equal(tourStep(2, {}, true).target, "new");
+  assert.match(tourStep(0, null, true).body, /Guest changes/);
   const data = example();
   const { default: Triage } = await server.ssrLoadModule("/src/Triage.jsx");
   assert.match(render(Triage, data), /Sample developer report/);

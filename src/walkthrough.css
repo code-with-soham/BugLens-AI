@@ -1,0 +1,187 @@
+@media (max-width: 950px) {
+  .desk:not(.opened) aside {
+    visibility: hidden;
+  }
+}
+@media (min-width: 951px) {
+  .desk.compact:not(.touring9) aside {
+    visibility: hidden;
+  }
+}
+html:has(.walk9[open]) {
+  overflow: hidden;
+  scroll-behavior: auto;
+}
+.touring9 .inside,
+.touring9 aside {
+  animation: none !important;
+  transition: none !important;
+}
+.desk dialog.walk9 {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  animation: none;
+}
+.desk .walk9::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.spot9,
+.point9,
+.coach9 {
+  position: absolute;
+}
+.spot9 {
+  border: 2px solid #d4c1ff;
+  box-shadow:
+    0 0 0 100vmax #04030dc7,
+    0 0 22px 6px #9572ff88,
+    inset 0 0 12px #9263ff55;
+  border-radius: 12px;
+}
+.fallback9 {
+  box-shadow: inset 0 0 0 100vmax #04030dc7;
+}
+.point9 {
+  color: #cfb6ff;
+  filter: drop-shadow(0 1px 6px #a678ff);
+}
+.point9 svg:not(.waves) {
+  height: 32px;
+  width: 32px;
+  stroke-width: 2.6;
+  animation: point9 0.8s ease-in-out alternate 3;
+}
+@keyframes point9 {
+  to {
+    transform: translateY(4px);
+  }
+}
+.coach9 {
+  width: min(380px, 100% - 24px);
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at 5% 0, #382960, transparent 66%), #191825;
+  border: 1px solid #b698ff80;
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0009;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.coachhead9,
+.nav9 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coachhead9 {
+  color: #dccdff;
+}
+.coachhead9 svg:not(.waves) {
+  width: 33px;
+  height: 33px;
+  padding: 6px;
+  background: #b695ff26;
+  border-radius: 10px;
+  animation: arrive9 0.45s both;
+}
+.coachhead9 span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.coach9 progress,
+.transport9 progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff15;
+  accent-color: #b295ff;
+}
+.coach9 progress {
+  margin: 14px 0 18px;
+}
+.coach9 progress::-webkit-progress-bar,
+.transport9 progress::-webkit-progress-bar {
+  background: transparent;
+}
+.coach9 progress::-webkit-progress-value,
+.transport9 progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #946aff, #6ce2d2);
+  transition: width 0.24s;
+}
+.desk .coach9 h2 {
+  font-size: 23px;
+}
+.desk .coach9 p {
+  font-size: 14px;
+  color: #d5d0e5;
+  margin: 7px 0 16px;
+}
+.nav9 button {
+  height: 42px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.nav9 button:first-child {
+  margin-right: auto;
+  color: #d5cce8;
+}
+.nav9 .primary {
+  padding: 0 14px;
+}
+@media (max-width: 420px), (max-height: 550px) {
+  .coach9 {
+    padding: 14px;
+  }
+  .nav9 {
+    gap: 9px;
+  }
+  .nav9 .primary {
+    padding: 0 9px;
+  }
+  .desk .coach9 h2 {
+    font-size: 20px;
+  }
+  .coach9 progress {
+    margin: 8px 0;
+  }
+  .desk .coach9 p {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 355px) {
+  .nav9 svg {
+    display: none;
+  }
+  .nav9 button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 470px) {
+  .coachhead9 {
+    font-size: 12px;
+  }
+  .coachhead9 svg {
+    display: none;
+  }
+  .nav9 {
+    position: sticky;
+    bottom: -14px;
+    background: #191825;
+  }
+}
