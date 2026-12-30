@@ -208,8 +208,11 @@ app.post(
       user,
       expires: new Date(Date.now() + lifetime),
     });
+    if (req.cookies.sid)
+      await sessions.deleteOne({ _id: digest(req.cookies.sid) });
     res
       .cookie("sid", token, { ...options, maxAge: lifetime })
+      .clearCookie("blflow", { ...options, sameSite: "lax" })
       .clearCookie("blgithub", options)
       .json({ user });
   },

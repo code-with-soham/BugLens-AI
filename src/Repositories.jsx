@@ -178,6 +178,14 @@ export function RepositoryPicker({
           </button>
         )}
       </div>
+      {user && (
+        <p>
+          {config?.login
+            ? "Connected to @" + config.login + " for " + user.email + ". "
+            : "Choose your own GitHub account for " + user.email + ". "}
+          Sharing a project does not give teammates access to your private code.
+        </p>
+      )}
       {config?.login && (
         <p>
           Install the GitHub App on each account or organization to include
@@ -202,6 +210,9 @@ export function RepositoryPicker({
               return;
             try {
               await provider("unlink", {});
+              try {
+                localStorage.setItem("bl-session-change", crypto.randomUUID());
+              } catch {}
               location.reload();
             } catch (e) {
               warn(e.message);

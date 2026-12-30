@@ -173,12 +173,38 @@ function captureInvite() {
     history.replaceState(null, "", "#app/Team");
   }
 }
+function sessionChanged() {
+  sessionStorage.removeItem("bl-space");
+  sessionStorage.removeItem("bl-live");
+  try {
+    localStorage.setItem("bl-session-change", crypto.randomUUID());
+  } catch {
+    /* Storage may be disabled in this browser. */
+  }
+}
 captureInvite();
+if (location.hash === "#github-connected") {
+  sessionChanged();
+  history.replaceState(
+    null,
+    "",
+    sessionStorage.getItem("bl-invite") ? "#app/Team" : "#app/GitHub",
+  );
+}
 function App() {
   const [page, go] = useState(location.hash),
     [session, set] = useState({}),
     [error, warn] = useState("");
   useEffect(() => {
+    function refreshSession(event) {
+      if (event.key !== "bl-session-change" && !event.persisted) return;
+      sessionStorage.removeItem("bl-space");
+      sessionStorage.removeItem("bl-live");
+      sessionStorage.removeItem("bl-invite");
+      location.reload();
+    }
+    window.addEventListener("storage", refreshSession);
+    window.addEventListener("pageshow", refreshSession);
     const change = () => {
       captureInvite();
       go(location.hash);
@@ -186,7 +212,11 @@ function App() {
         window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
+    return () => {
+      window.removeEventListener("storage", refreshSession);
+      window.removeEventListener("pageshow", refreshSession);
+      window.removeEventListener("hashchange", change);
+    };
   }, []);
   useEffect(() => {
     if (["#how", "#faq", "#example"].includes(page))
@@ -263,8 +293,8 @@ function App() {
   async function logout() {
     try {
       await request("logout");
-      sessionStorage.removeItem("bl-space");
-      sessionStorage.removeItem("bl-live");
+      sessionChanged();
+      sessionStorage.removeItem("bl-invite");
       set({ accounts: true });
       location.hash = "";
       warn("");
@@ -333,6 +363,7 @@ function App() {
             key={page}
             signup={page === "#signup"}
             onUser={(user) => {
+              sessionChanged();
               set({ user, accounts: true });
               location.hash = sessionStorage.getItem("bl-invite")
                 ? "app/Team"

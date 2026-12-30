@@ -129,18 +129,23 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
     if (url.startsWith(base)) return transport(url, req);
     if (url === "https://github.com/login/oauth/access_token") {
       assert.equal(req.body.get("code_verifier").length, 43);
-      return Response.json({ access_token: "local-test-access" });
+      return Response.json({ access_token: "local-test-access-" + id });
     }
-    assert.equal(req.headers.Authorization, "Bearer local-test-access");
+    const actor = Number(req.headers.Authorization.split("-").at(-1));
+    assert.ok([110, 111, 112].includes(actor));
+    if (url.includes("/repos/user") && url.endsWith("/commits?per_page=1"))
+      return url.includes("/repos/user" + actor + "/")
+        ? Response.json([{ sha: "own" }])
+        : new Response(null, { status: 404 });
     if (url.endsWith("/user"))
       return Response.json({ id, name: "GH Test", login: "mock" });
     if (url.endsWith("/user/emails"))
       return Response.json([{ primary: true, verified, email }]);
     if (url.startsWith("https://api.github.com/user/repos?"))
-      return Response.json([{ name: "test" }]);
+      return Response.json([{ name: "test", owner: actor, private: true }]);
     throw Error("Unexpected route");
   });
-  const cookie = new Map();
+  let cookie = new Map();
   async function call(op, body, status = 200) {
     const r = await fetch(
       base + (op.startsWith("op=") ? op : "resource=github&op=" + op),
@@ -170,6 +175,7 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   const start = async (link = false) => {
     const url = new URL((await call("start", { link })).url);
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    assert.equal(url.searchParams.get("prompt"), "select_account");
     return "callback&code=example&state=" + url.searchParams.get("state");
   };
   const cb = async (path) => call(path, undefined, 302);
@@ -180,7 +186,7 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   verified = true;
   const path = await start(),
     nonce = cookie.get("blflow");
-  assert.equal(await cb(path), "/#app/GitHub");
+  assert.equal(await cb(path), "/#github-connected");
   cookie.set("blflow", nonce);
   assert.equal(await cb(path), "/#github-error/expired");
   assert.equal((await call("status")).login, "mock");
@@ -188,7 +194,7 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   await call("unlink", {}, 409);
   await call("op=logout", {});
   await call("op=login", { email, password: "test-pass-123" }, 401);
-  assert.equal(await cb(await start()), "/#app/GitHub");
+  assert.equal(await cb(await start()), "/#github-connected");
   await call("op=logout", {});
   id = 111;
   email = "second@example.invalid";
@@ -200,9 +206,36 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   await call("op=logout", {});
   assert.equal(await cb(await start()), "/#github-error/existing");
   await call("op=login", { email, password: "test-pass-123" });
-  assert.equal(await cb(await start(true)), "/#app/GitHub");
+  assert.equal(await cb(await start(true)), "/#github-connected");
   assert.equal((await call("status")).canUnlink, true);
+  const alice = cookie;
+  cookie = new Map();
+  await call("op=signup", {
+    name: "Friend",
+    email: "friend@example.invalid",
+    password: "test-pass-789",
+  });
+  await call("read", { op: "mine" }, 401);
+  // An already linked GitHub identity cannot be claimed by a second account.
+  assert.equal(await cb(await start(true)), "/#github-error/linked");
+  id = 112;
+  assert.equal(await cb(await start(true)), "/#github-connected");
+  const friend = cookie;
+  const owner = async () => (await call("read", { op: "mine" }))[0].owner;
+  assert.equal(await owner(), 112);
+  await call("read", { op: "head", repo: "user111/private" }, 404);
+  await call("read", { op: "head", repo: "user112/private" });
+  cookie = new Map(friend);
+  cookie.set("blgithub", alice.get("blgithub"));
+  await call("read", { op: "mine" }, 401);
+  assert.equal((await call("status")).login, undefined);
+  cookie = alice;
+  assert.equal(await owner(), 111);
+  await call("read", { op: "head", repo: "user112/private" }, 404);
   await call("unlink", {});
+  cookie = friend;
+  assert.equal(await owner(), 112);
+  cookie = alice;
   assert.equal((await call("status")).linked, false);
   await call("read", { op: "mine" }, 401);
 });

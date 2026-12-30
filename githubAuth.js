@@ -62,13 +62,11 @@ export function githubAuth(database, digest, options, lifetime) {
         return fail("expired");
       try {
         const db = await database();
-        const flow = await db
-          .collection("githubFlows")
-          .findOneAndDelete({
-            _id: digest(req.cookies.blflow),
-            state: req.query.state,
-            expires: { $gt: new Date() },
-          });
+        const flow = await db.collection("githubFlows").findOneAndDelete({
+          _id: digest(req.cookies.blflow),
+          state: req.query.state,
+          expires: { $gt: new Date() },
+        });
         if (!flow) return fail("expired");
         if (typeof req.query.code !== "string" || !req.query.code)
           return fail("cancelled");
@@ -139,18 +137,16 @@ export function githubAuth(database, digest, options, lifetime) {
           .setSubject(sessionId)
           .setExpirationTime(Math.floor(Date.now() / 1000) + seconds)
           .encrypt(secret());
-        await db
-          .collection("sessions")
-          .insertOne({
-            _id: sessionId,
-            user,
-            expires: new Date(Date.now() + lifetime),
-          });
+        await db.collection("sessions").insertOne({
+          _id: sessionId,
+          user,
+          expires: new Date(Date.now() + lifetime),
+        });
         if (flow.sid)
           await db.collection("sessions").deleteOne({ _id: flow.sid });
         res.cookie("sid", raw, { ...options, maxAge: lifetime });
         res.cookie("blgithub", sealed, { ...options, maxAge: seconds * 1000 });
-        return res.redirect("/#app/GitHub");
+        return res.redirect("/#github-connected");
       } catch (e) {
         return fail(e.code === 11000 ? "linked" : "provider");
       }
@@ -165,7 +161,17 @@ export function githubAuth(database, digest, options, lifetime) {
           keyManagementAlgorithms: ["dir"],
           contentEncryptionAlgorithms: ["A256GCM"],
         });
-        auth = payload;
+        // The session and the current account link must both match this grant.
+        if (
+          typeof payload.githubId === "string" &&
+          (await db
+            .collection("users")
+            .findOne(
+              { email: session.user.email, githubId: payload.githubId },
+              { projection: { _id: 1 } },
+            ))
+        )
+          auth = payload;
       } catch {}
     }
     if (req.method === "GET" && op === "status") {
@@ -202,22 +208,19 @@ export function githubAuth(database, digest, options, lifetime) {
       const state = random(),
         nonce = random(),
         verifier = random();
-      await (
-        await database()
-      )
-        .collection("githubFlows")
-        .insertOne({
-          _id: digest(nonce),
-          state,
-          verifier,
-          sid: session ? sid : null,
-          expires: new Date(Date.now() + 600000),
-        });
+      await (await database()).collection("githubFlows").insertOne({
+        _id: digest(nonce),
+        state,
+        verifier,
+        sid: session ? sid : null,
+        expires: new Date(Date.now() + 600000),
+      });
       res.cookie("blflow", nonce, { ...flowCookie, maxAge: 600000 });
       const params = new URLSearchParams({
         client_id: process.env.GITHUB_CLIENT_ID.trim(),
         state,
         redirect_uri: callback(),
+        prompt: "select_account",
         code_challenge: createHash("sha256")
           .update(verifier)
           .digest("base64url"),

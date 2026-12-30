@@ -134,6 +134,7 @@ test("MongoDB account and session lifecycle", async (t) => {
   const readPart = () => evidence("part", "GET", undefined, attachment, 1);
   assert.equal((await (await readPart()).arrayBuffer()).byteLength, 48);
   const old = cookie;
+  cookie = ""; // The other user signs up in an independent browser session.
   const other = await send("signup", { ...data, email: "another@example.org" });
   cookie = other.headers.get("set-cookie").split(";")[0];
   assert.deepEqual(await (await call("issues")).json(), []);
@@ -143,6 +144,12 @@ test("MongoDB account and session lifecycle", async (t) => {
   assert.equal((await readPart()).status, 404);
   assert.equal((await call("projects", "DELETE", "1", {}, 4)).status, 200);
   assert.deepEqual((await (await call("workspace")).json()).projects, []);
+  // Switching users in the same browser invalidates the previous session.
+  assert.equal(
+    (await send("login", { ...data, email: "another@example.org" })).status,
+    200,
+  );
+  assert.equal((await call("workspace")).status, 401);
 });
 
 test("Readiness keeps guest mode available for missing and invalid configuration", async (t) => {
