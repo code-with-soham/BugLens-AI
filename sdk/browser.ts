@@ -1,8 +1,14 @@
+import { recorder } from "./replay";
 export interface Options {
+  replay?: string;
   key: string;
   endpoint: string;
   release?: string;
   environment?: "production" | "staging" | "development";
+}
+let consent: ((granted: boolean) => boolean) | undefined;
+export function setReplayConsent(granted: boolean) {
+  return consent?.(granted) ?? false;
 }
 let detach: (() => void) | undefined;
 function describe(reason: unknown) {
@@ -34,6 +40,8 @@ function describe(reason: unknown) {
 }
 export function init(options: Options) {
   detach?.();
+  const replay = recorder(options.replay);
+  consent = replay.consent;
   const {
     key,
     endpoint,
@@ -78,6 +86,7 @@ export function init(options: Options) {
         key,
         kind,
         ...describe(reason),
+        replay: replay.snapshot(),
         source,
         line,
         column,
@@ -102,6 +111,8 @@ export function init(options: Options) {
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onReject);
   return (detach = () => {
+    replay.stop();
+    if (consent === replay.consent) consent = undefined;
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onReject);
   });
@@ -110,6 +121,7 @@ const script = document.currentScript as HTMLScriptElement | null;
 if (script?.dataset.key && script.src) {
   init({
     key: script.dataset.key,
+    replay: script.dataset.replay,
     endpoint: new URL("/api?resource=collect", script.src).href,
     release: script.dataset.release,
     environment: script.dataset.environment as Options["environment"],

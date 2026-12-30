@@ -1,3 +1,10 @@
+import {
+  validReplay,
+  saveReplay,
+  configureReplay,
+  attachReplays,
+  removeMonitor,
+} from "./replays.js";
 import { investigate } from "./investigation.js";
 import { createHash, randomUUID } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
@@ -63,86 +70,93 @@ export function normalize(body) {
   };
 }
 // One atomic document per project. No raw event log or read-modify-write race.
-async function record(collection, filter, event) {
+async function record(collection, filter, event, replay) {
   const now = Date.now(),
     minute = Math.floor(now / 60000);
   const same = { $eq: ["$$g.fingerprint", event.fingerprint] };
   const counter = {
     $cond: [{ $eq: ["$minute", minute] }, { $add: ["$count", 1] }, 1],
   };
-  const result = await collection.updateOne(
-    { ...filter, $expr: { $lte: [counter, 120] } },
-    [
-      {
-        $set: {
-          minute,
-          count: counter,
-          "state.version": { $add: ["$state.version", 1] },
-          total: { $add: ["$total", 1] },
-          history: {
-            $slice: [
-              {
-                $concatArrays: [
-                  [{ minute, count: counter }],
-                  {
-                    $filter: {
-                      input: "$history",
-                      as: "h",
-                      cond: {
-                        $and: [
-                          { $gt: ["$$h.minute", minute - 60] },
-                          { $ne: ["$$h.minute", minute] },
-                        ],
-                      },
+  const match = { ...filter, $expr: { $lte: [counter, 120] } };
+  const pipeline = [
+    {
+      $set: {
+        minute,
+        count: counter,
+        "state.version": { $add: ["$state.version", 1] },
+        total: { $add: ["$total", 1] },
+        history: {
+          $slice: [
+            {
+              $concatArrays: [
+                [{ minute, count: counter }],
+                {
+                  $filter: {
+                    input: "$history",
+                    as: "h",
+                    cond: {
+                      $and: [
+                        { $gt: ["$$h.minute", minute - 60] },
+                        { $ne: ["$$h.minute", minute] },
+                      ],
                     },
                   },
+                },
+              ],
+            },
+            60,
+          ],
+        },
+        groups: {
+          $let: {
+            vars: {
+              old: {
+                $arrayElemAt: [
+                  { $filter: { input: "$groups", as: "g", cond: same } },
+                  0,
                 ],
               },
-              60,
-            ],
-          },
-          groups: {
-            $let: {
-              vars: {
-                old: {
-                  $arrayElemAt: [
-                    { $filter: { input: "$groups", as: "g", cond: same } },
-                    0,
-                  ],
-                },
-              },
-              in: {
-                $slice: [
-                  {
-                    $concatArrays: [
-                      [
-                        {
-                          ...event,
-                          report: "$$old.report",
-                          first: { $ifNull: ["$$old.first", now] },
-                          last: now,
-                          hits: { $add: [{ $ifNull: ["$$old.hits", 0] }, 1] },
-                        },
-                      ],
+            },
+            in: {
+              $slice: [
+                {
+                  $concatArrays: [
+                    [
                       {
-                        $filter: {
-                          input: "$groups",
-                          as: "g",
-                          cond: { $not: [same] },
-                        },
+                        ...event,
+                        report: "$$old.report",
+                        first: { $ifNull: ["$$old.first", now] },
+                        last: now,
+                        hits: { $add: [{ $ifNull: ["$$old.hits", 0] }, 1] },
                       },
                     ],
-                  },
-                  50,
-                ],
-              },
+                    {
+                      $filter: {
+                        input: "$groups",
+                        as: "g",
+                        cond: { $not: [same] },
+                      },
+                    },
+                  ],
+                },
+                50,
+              ],
             },
           },
         },
       },
-    ],
-  );
-  return result.matchedCount;
+    },
+  ];
+  if (replay)
+    return collection.findOneAndUpdate(match, pipeline, {
+      returnDocument: "after",
+      projection: {
+        replayToken: 1,
+        "state.version": 1,
+        "groups.fingerprint": 1,
+      },
+    });
+  return (await collection.updateOne(match, pipeline)).matchedCount;
 }
 export function installCollector(app, database) {
   const limit = rateLimit({ windowMs: 60000, limit: 180 });
@@ -176,12 +190,16 @@ export function installCollector(app, database) {
       )
         return res.sendStatus(400);
       const origin = req.get("origin");
+      const db = await database();
+      const replay = validReplay(body.replay) ? body.replay : null;
       const accepted = await record(
-        (await database()).collection("monitors"),
+        db.collection("monitors"),
         { key: body.key, origin },
         event,
+        replay,
       );
       if (!accepted) return res.sendStatus(403);
+      if (replay) await saveReplay(db, accepted, event.fingerprint, replay);
       res
         .set("Access-Control-Allow-Origin", origin)
         .vary("Origin")
@@ -217,7 +235,10 @@ export async function monitor(req, res, db, owner, admin, user) {
     return stream(collection, { _id }, req, res);
   if (req.method === "POST") {
     if (!admin) return res.sendStatus(403);
-    if (op === "investigate") {
+    if (op === "replay") {
+      if (typeof req.body?.enabled !== "boolean") return res.sendStatus(400);
+      await configureReplay(db, _id, req.body.enabled);
+    } else if (op === "investigate") {
       try {
         await investigate(db, _id, user, req.body);
       } catch (e) {
@@ -244,7 +265,7 @@ export async function monitor(req, res, db, owner, admin, user) {
         if (e.code === 11000) return res.sendStatus(409);
         throw e;
       }
-    } else if (op === "disable") await collection.deleteOne({ _id });
+    } else if (op === "disable") await removeMonitor(db, _id);
     else if (op === "rotate")
       await collection.updateOne(
         { _id },
@@ -277,8 +298,11 @@ export async function monitor(req, res, db, owner, admin, user) {
   } else if (req.method !== "GET") return res.sendStatus(405);
   const doc = await collection.findOne({ _id });
   if (!doc) return res.json({ admin });
-  if (!admin) delete doc.key;
+  if (!admin) {
+    delete doc.key;
+    delete doc.replayToken;
+  } else await attachReplays(db, doc);
   delete doc.analysisLock;
   delete doc._id;
-  res.json({ ...doc, admin });
+  return res.json({ ...doc, admin });
 }

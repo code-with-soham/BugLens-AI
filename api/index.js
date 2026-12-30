@@ -1,3 +1,4 @@
+import { prepareReplays } from "../replays.js";
 import { installCollector } from "../monitor.js";
 import { prepareMedia } from "../media.js";
 import { tracker } from "../tracker.js";
@@ -73,6 +74,7 @@ async function connect() {
     .collection("sessions")
     .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   await prepareMedia(db);
+  await prepareReplays(db);
   await db.collection("monitors").createIndex({ key: 1 }, { unique: true });
   return db;
 }

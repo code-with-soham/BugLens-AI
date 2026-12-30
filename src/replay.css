@@ -1,0 +1,217 @@
+.setupD {
+  margin: 22px 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: #9980ff0c;
+  border: 1px solid #bea3ff36;
+}
+.desk .studio .replayD {
+  scroll-margin-top: 90px;
+  background:
+    radial-gradient(ellipse at 10% 0%, #36266180, transparent 55%), #13131f;
+  border-color: #b295ff45;
+}
+.replayD .line5 > svg,
+.setupD svg {
+  color: #b89aff;
+}
+.pillD,
+.captionD,
+.chromeD,
+.controlsD {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.pillD {
+  border-radius: 22px;
+  background: #51dbbc14;
+  color: #92ecd4;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.stageD {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(255px, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+.canvasD,
+.eventsD {
+  background: #090913;
+  border: 1px solid #bcaeff26;
+  border-radius: 15px;
+  padding: 10px;
+}
+.frameD {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #151624;
+}
+.chromeD {
+  height: 30px;
+  justify-content: space-between;
+  color: #bbb4d5;
+  font-size: 11px;
+  padding: 0 12px;
+  background: #25243a;
+}
+.chromeD span:first-child {
+  color: #ad90ff;
+  font-size: 9px;
+}
+.gridD {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 9px;
+  height: 198px;
+}
+.gridD span {
+  background: linear-gradient(125deg, #b09aff0d, #8f6fff05);
+  border: 1px solid #ffffff0b;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+}
+.gridD .litD {
+  background: radial-gradient(#9472ff66, #8156ff30);
+  border-color: #c3acfc99;
+}
+.gridD svg:not(.waves),
+.symbolD svg:not(.waves) {
+  width: 27px;
+  height: 27px;
+  filter: drop-shadow(0 0 10px #996bff);
+  animation: arrive9 0.24s both;
+}
+.litD svg {
+  fill: #9971ff;
+}
+.symbolD {
+  position: absolute;
+  inset: 30px 0 0;
+  display: grid;
+  place-items: center;
+  color: #cebdff;
+  background: #6a47ff0a;
+}
+.frameD[data-type="fault"] .symbolD {
+  background: radial-gradient(#fa73773d, transparent);
+  color: #ff929e;
+}
+.captionD {
+  min-height: 48px;
+  padding: 9px 4px 0;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.captionD span {
+  margin-left: auto;
+  color: #bcb2d5;
+}
+.eventsD {
+  max-height: 298px;
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+}
+.desk .eventsD button {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+}
+.eventsD button:hover {
+  background: #ffffff08;
+}
+.desk .eventsD button[aria-current] {
+  border-color: #baa4ff88;
+  background: #9e75ff25;
+}
+.eventsD small {
+  display: block;
+  margin-top: 3px;
+}
+.eventsD button:last-child {
+  color: #ffacaf;
+}
+.eventsD time {
+  margin-left: auto;
+}
+.replayD time {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.trackD {
+  padding: 20px 7px 0;
+}
+.trackD > div {
+  position: relative;
+  height: 9px;
+}
+.trackD span {
+  position: absolute;
+  top: 0;
+  height: 9px;
+  width: 3px;
+  background: #a288fb;
+  border-radius: 6px;
+}
+.trackD span:last-child {
+  background: #ff8a9c;
+}
+.desk .studio .trackD input {
+  width: 100%;
+  margin: 0;
+  height: 25px;
+  accent-color: #aa84ff;
+  cursor: pointer;
+  padding: 0;
+  border: none;
+}
+.controlsD {
+  flex-wrap: wrap;
+  margin: 5px 0 14px;
+}
+.controlsD button {
+  width: 40px;
+  height: 40px;
+}
+.desk .controlsD .primary {
+  padding: 0;
+}
+.desk .controlsD select {
+  margin-left: auto;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .stageD {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .eventsD {
+    max-height: 144px;
+  }
+  .gridD {
+    height: 150px;
+  }
+  .controlsD {
+    gap: 4px;
+  }
+  .controlsD button {
+    width: 34px;
+  }
+  .desk .eventsD button {
+    padding: 7px;
+  }
+  .setupD {
+    padding: 12px;
+  }
+}

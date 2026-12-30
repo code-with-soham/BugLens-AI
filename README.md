@@ -2,6 +2,18 @@
 
 [Live app](https://buglens-ai-sk.vercel.app/) · [Team spaces](https://buglens-ai-sk.vercel.app/#app/Team) · [AI triage](https://buglens-ai-sk.vercel.app/#app/Triage)
 
+## Phase 8D · Private session replay
+
+Try [Monitor](https://buglens-ai-sk.vercel.app/#app/Monitor) as a guest. Choose an error and **Session replay**. Simulated examples support play, pause, restart, speed, stepping, scrubbing and event selection.
+
+1. As a project owner, connect your site in Monitor, open **Setup → Enable replay**, then replace the old script with the new snippet. Existing installations continue error-only monitoring.
+2. Connect your site's consent controls to the SDK. After a visitor opts in on the current page, call `BugLens.setReplayConsent(true)`. Call `BugLens.setReplayConsent(false)` on withdrawal, sign-out or entry into a sensitive workflow. Check consent again on new pages and after restoring a page from browser history. The SDK does not persist the choice.
+3. Exclude click targets with `data-buglens-private` on a container. Form and editable controls are skipped. Leave replay off entirely on sensitive pages. The SDK records generic link, button and page clicks in a coarse 3×3 grid, viewport scroll direction and browser history traversal. It never reads input values, key presses, link destinations or page text for replay. Viewport scrolling and history are page-wide signals.
+4. Use a test site with sample data. Click a button, then trigger a test exception. Inspect the event list in Monitor. No standalone replay upload occurs. Each eligible error may include the preceding 30 seconds, capped at 24 actions in quarter-second buckets. Hidden tabs clear the buffer. Withdrawing consent stops future recording and clears buffered actions. It does not retract prior uploads or disable standard error reporting.
+5. Only the owner can view the latest recorded sequence for each retained group. Older events may lack a replay. Replays are excluded from Gemini, exported incident text and issues. Read access expires after 24 hours and MongoDB TTL cleanup runs asynchronously. **Disable & erase replays** removes saved traces, invalidates the replay token and keeps aggregates. Remove the site's consent hook and replace its script to stop old clients sending traces. Disconnecting or deleting the project also removes stored traces.
+
+These are approximate action timelines, not screen recordings. Public SDK submissions are untrusted. Timing and coarse positions may still reveal usage patterns. Existing hosting and database quotas apply.
+
 ## Phase 8C · Incident investigation
 
 Open [Monitor](https://buglens-ai-sk.vercel.app/#app/Monitor), select an error group and choose **Investigate**. A local assessment works without an API key. Set observed impact to an outcome you can verify. Owners can review the disclosure and choose **Investigate with Gemini**. Project members can read the latest saved report. Copy or download a text snapshot before disconnecting or before a group leaves the most recent 50. Choose **Create … priority issue** to file the assessment as an issue. Existing issues stay unchanged.

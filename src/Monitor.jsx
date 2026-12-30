@@ -8,9 +8,11 @@ import {
   Settings2,
   FlaskConical,
   ScanSearch,
+  Film,
 } from "lucide-react";
 import { headers } from "./teamApi";
 import "./monitor.css";
+import Replay, { ReplaySetup } from "./Replay";
 import Investigation from "./Investigation";
 
 async function request(id, op = "", body, signal) {
@@ -186,6 +188,7 @@ function Connected({ id, ...props }) {
     location.origin +
     '/buglens.js" data-key="' +
     data.key +
+    (data.replayToken ? '" data-replay="' + data.replayToken : "") +
     '" data-release="1.0.0" data-environment="production"><' +
     "/script>";
   return (
@@ -220,8 +223,9 @@ function Connected({ id, ...props }) {
                 </button>
               </div>
               <p>
-                Only error categories, script filenames, source positions and
-                release labels are collected. Use public labels and filenames.
+                By default, only error categories, script filenames, source
+                positions and release labels are collected. Use public labels
+                and filenames.
               </p>
             </form>
           ) : (
@@ -265,6 +269,14 @@ function Connected({ id, ...props }) {
                 </button>
               </div>
               <pre>{snippet}</pre>
+              <ReplaySetup
+                enabled={!!data.replayToken}
+                pending={pending}
+                change={(enabled) => {
+                  copy("");
+                  update("replay", { enabled });
+                }}
+              />
               <p>
                 Update the release on each build. Allow this domain for scripts
                 and connections in your site policy. To verify installation, run{" "}
@@ -409,6 +421,7 @@ function Feed({
       .includes(query.trim().toLowerCase()),
   );
   const g = rows.find((r) => r.fingerprint === selected) || rows[0];
+  const showReplay = g && (!id || g.sample || data.admin);
   const marker = g && "Fingerprint #" + g.fingerprint;
   const issue =
     g &&
@@ -552,6 +565,19 @@ function Feed({
                   <ScanSearch />{" "}
                   {g.report ? "View investigation" : "Investigate"}
                 </button>
+                {showReplay && (
+                  <button
+                    className="outline"
+                    onClick={() => {
+                      pick(g.fingerprint);
+                      const panel = document.querySelector(".replayD");
+                      panel?.focus({ preventScroll: true });
+                      panel?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    <Film /> Session replay
+                  </button>
+                )}
                 {id && (
                   <button
                     className="outline"
@@ -574,6 +600,15 @@ function Feed({
           )}
         </section>
       </div>
+      {showReplay && (
+        <Replay
+          key={g.fingerprint + "-" + Boolean(g.replay)}
+          group={g}
+          guest={!id}
+          enabled={!!data.replayToken}
+          pin={() => pick(g.fingerprint)}
+        />
+      )}
       {g && (
         <Investigation
           key={g.fingerprint}

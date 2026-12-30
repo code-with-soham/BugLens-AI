@@ -112,7 +112,7 @@ const steps = [
     "Monitor",
     "nav-Monitor",
     "Watch for browser errors",
-    "In Monitor, owners connect a site with an install script. Select an error group and choose Investigate to review severity and suggested fixes. Guests can simulate repeats.",
+    "Owners connect a site in Monitor. Select an error group and choose Session replay to inspect opt-in actions, or Investigate for suggested fixes. Guests can try a simulation.",
   ],
   [
     "Analytics",

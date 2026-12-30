@@ -1,3 +1,4 @@
+import { removeMonitor } from "./replays.js";
 import { monitor, monitorId } from "./monitor.js";
 import { assign, projectView, allowed } from "./collaboration.js";
 import { prepareReport } from "./triage.js";
@@ -239,7 +240,7 @@ export function tracker(database, digest) {
         await removeVector(db, owner, id);
     }
     if (resource === "projects" && req.method === "DELETE")
-      await db.collection("monitors").deleteOne({ _id: monitorId(owner, id) });
+      await removeMonitor(db, monitorId(owner, id));
     if (discarded)
       await evidence.deleteOne({ _id: discarded.id, owner, issue: id });
     res.json(projectView(updated, pid));
