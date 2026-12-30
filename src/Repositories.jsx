@@ -116,6 +116,13 @@ export function RepositoryPicker({
       if (!c.signal.aborted) wait(false);
     }
   }
+  function changePage(next) {
+    // Remove private scan results whenever their repository leaves the selection.
+    inspect(false);
+    pick(null);
+    select("");
+    go(next);
+  }
   const rows = repos.filter(
     (r) =>
       r.repo.toLowerCase().includes(filter.toLowerCase()) &&
@@ -307,7 +314,7 @@ export function RepositoryPicker({
               value={filter}
               onChange={(e) => {
                 search(e.target.value);
-                go(0);
+                changePage(0);
               }}
             />
             <select
@@ -315,7 +322,7 @@ export function RepositoryPicker({
               value={vis}
               onChange={(e) => {
                 visibility(e.target.value);
-                go(0);
+                changePage(0);
               }}
             >
               {["All", "Public", "Private"].map((v) => (
@@ -349,13 +356,13 @@ export function RepositoryPicker({
           </div>
           {rows.length > 6 && (
             <div className="line5">
-              <button disabled={!page} onClick={() => go(page - 1)}>
+              <button disabled={!page} onClick={() => changePage(page - 1)}>
                 Previous
               </button>
               Page {page + 1} of {Math.ceil(rows.length / 6)}
               <button
                 disabled={(page + 1) * 6 >= rows.length}
-                onClick={() => go(page + 1)}
+                onClick={() => changePage(page + 1)}
               >
                 Next
               </button>

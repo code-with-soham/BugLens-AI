@@ -132,7 +132,7 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
       return Response.json({ access_token: "local-test-access-" + id });
     }
     const actor = Number(req.headers.Authorization.split("-").at(-1));
-    assert.ok([110, 111, 112].includes(actor));
+    assert.ok([110, 111, 112, 113].includes(actor));
     if (url.includes("/repos/user") && url.endsWith("/commits?per_page=1"))
       return url.includes("/repos/user" + actor + "/")
         ? Response.json([{ sha: "own" }])
@@ -209,6 +209,21 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   assert.equal(await cb(await start(true)), "/#github-connected");
   assert.equal((await call("status")).canUnlink, true);
   const alice = cookie;
+  // A separate browser signs up directly with a previously unseen GitHub identity.
+  cookie = new Map();
+  id = 113;
+  email = "fresh@example.invalid";
+  assert.equal(await cb(await start()), "/#github-connected");
+  assert.equal((await call("read", { op: "mine" }))[0].owner, 113);
+  await call("read", { op: "head", repo: "user111/private" }, 404);
+  await call("read", { op: "head", repo: "user113/private" });
+  await call("op=logout", {});
+  await call("read", { op: "mine" }, 401);
+  assert.equal(await cb(await start()), "/#github-connected");
+  assert.equal((await call("read", { op: "mine" }))[0].owner, 113);
+  cookie = alice;
+  await call("read", { op: "head", repo: "user113/private" }, 404);
+  id = 111;
   cookie = new Map();
   await call("op=signup", {
     name: "Friend",
