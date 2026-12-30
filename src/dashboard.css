@@ -744,6 +744,7 @@
   }
   .content {
     margin: 0;
+    transition: none;
   }
   .shade {
     position: fixed;
