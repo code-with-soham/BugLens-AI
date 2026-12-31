@@ -1,5 +1,5 @@
 import { parse } from "@babel/parser";
-export function checkFile(path, source) {
+export function checkFile(path, source, identify = false) {
   const found = [];
   const add = (node, rule, title, fix, priority = "Medium") => {
     if (found.length < 30)
@@ -10,6 +10,14 @@ export function checkFile(path, source) {
         title,
         fix,
         priority,
+        ...(identify
+          ? {
+              signature:
+                node?.start == null
+                  ? rule
+                  : source.slice(node.start, node.end).trim(),
+            }
+          : {}),
       });
   };
   if (path.endsWith(".json")) {

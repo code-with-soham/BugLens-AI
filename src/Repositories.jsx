@@ -51,6 +51,7 @@ export function GitLogin({ link = false, config }) {
   );
 }
 export function RepositoryPicker({
+  onCompare,
   user,
   projects,
   admin,
@@ -389,6 +390,15 @@ export function RepositoryPicker({
                 <ScanSearch />{" "}
                 {preview ? "Close preview" : "Scan without linking"}
               </button>
+              {onCompare && (
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={() => onCompare(picked.repo)}
+                >
+                  Compare commits
+                </button>
+              )}
               {preview && (
                 <BugFinder
                   key={picked.id}

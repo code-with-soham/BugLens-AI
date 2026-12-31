@@ -1,3 +1,4 @@
+import { eligible, decode } from "./sourceFile.js";
 import { checkFile } from "./bugRules.js";
 import { readGit } from "./gitClient.js";
 let context;
@@ -15,18 +16,7 @@ onmessage = async ({ data }) => {
         read("checks", sha).catch(() => null),
         read("status", sha).catch(() => null),
       ]);
-      const files = tree.tree.filter(
-        (f) =>
-          f.type === "blob" &&
-          /\.(?:[cm]?[jt]sx?|json)$/i.test(f.path) &&
-          !/(^|\/)(node_modules|dist|build|coverage|vendor|\.next|out|generated)\//i.test(
-            f.path,
-          ) &&
-          !/(?:\.min\.[jt]s|\.d\.ts|lock\.json|tsconfig[^/]*\.json|jsconfig\.json)$/i.test(
-            f.path,
-          ) &&
-          f.size <= 200000,
-      );
+      const files = tree.tree.filter(eligible);
       const runs = [
         ...(checks?.check_runs || []).map((c) => ({
           name: c.name,
@@ -60,15 +50,7 @@ onmessage = async ({ data }) => {
         let findings = [];
         try {
           const blob = await c.read("blob", file.sha);
-          if (
-            blob.encoding !== "base64" ||
-            blob.size > 200000 ||
-            blob.content.length > 300000
-          )
-            throw Error();
-          const source = new TextDecoder("utf-8", { fatal: true }).decode(
-            Uint8Array.from(atob(blob.content), (ch) => ch.charCodeAt(0)),
-          );
+          const source = decode(blob);
           findings = checkFile(file.path, source);
           c.scanned++;
         } catch {

@@ -133,7 +133,11 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
     }
     const actor = Number(req.headers.Authorization.split("-").at(-1));
     assert.ok([110, 111, 112, 113].includes(actor));
-    if (url.includes("/repos/user") && url.endsWith("/commits?per_page=1"))
+    if (
+      url.includes("/repos/user") &&
+      (url.endsWith("/commits?per_page=1") ||
+        url.endsWith("/commits?per_page=20"))
+    )
       return url.includes("/repos/user" + actor + "/")
         ? Response.json([{ sha: "own" }])
         : new Response(null, { status: 404 });
@@ -216,6 +220,8 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   assert.equal(await cb(await start()), "/#github-connected");
   assert.equal((await call("read", { op: "mine" }))[0].owner, 113);
   await call("read", { op: "head", repo: "user111/private" }, 404);
+  await call("read", { op: "history", repo: "user113/private" });
+  await call("fix", { rule: "nan" }, 400);
   await call("read", { op: "head", repo: "user113/private" });
   await call("op=logout", {});
   await call("read", { op: "mine" }, 401);
@@ -223,6 +229,7 @@ test("GitHub signup, PKCE, callback binding, authenticated reads, explicit linki
   assert.equal((await call("read", { op: "mine" }))[0].owner, 113);
   cookie = alice;
   await call("read", { op: "head", repo: "user113/private" }, 404);
+  await call("read", { op: "history", repo: "user113/private" }, 404);
   id = 111;
   cookie = new Map();
   await call("op=signup", {

@@ -1,3 +1,4 @@
+import { regressionFix } from "./regressionFix.js";
 import { createHash, randomBytes } from "node:crypto";
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { gitPath, gitError } from "./src/gitRoutes.js";
@@ -231,6 +232,7 @@ export function githubAuth(database, digest, options, lifetime) {
       });
     }
     if (!session) return res.sendStatus(401);
+    if (op === "fix") return regressionFix(db, session.user, req.body, res);
     if (op === "unlink") {
       const removed = await db
         .collection("users")

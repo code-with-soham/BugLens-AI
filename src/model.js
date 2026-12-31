@@ -14,7 +14,7 @@ const field = (s, max, required = false) => {
     throw Error("Enter valid text for each field.");
   return s.trim();
 };
-function repository(value) {
+export function repository(value) {
   const input = field(value ?? "", 2048);
   if (!input) return "";
   const url = /^https:\/\/(?:www\.)?github\.com\/([^?#]+)(?:[?#].*)?$/i.exec(

@@ -1,3 +1,4 @@
+import Release from "./Release";
 import { RepositoryPicker, BugFinder } from "./Repositories";
 import { provider, readGit } from "./gitClient";
 import React, { useState, useEffect } from "react";
@@ -12,6 +13,7 @@ export default function GitHub({
   touring,
   ...props
 }) {
+  const panel = React.useRef(null);
   const [pid, choose] = useState(""),
     [config, configure] = useState(),
     [access, change] = useState({}),
@@ -66,7 +68,15 @@ export default function GitHub({
           </button>
         )}
       </div>
+      <Release
+        key={JSON.stringify([p?.id, p?.repo, revision, user?.email])}
+        ref={panel}
+        initial={p?.repo || ""}
+        access={access}
+        user={user}
+      />
       <RepositoryPicker
+        onCompare={(repo) => panel.current?.pick(repo)}
         {...{
           user,
           projects,
